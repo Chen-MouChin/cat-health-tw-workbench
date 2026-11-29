@@ -1591,9 +1591,11 @@ class Handler(SimpleHTTPRequestHandler):
                 if target.is_dir():
                     target = target / "index.html"
                 # 草稿不進 frontend/，build.py 把它們寫到 build/drafts/，預覽時從那裡補
-                if not target.exists() and rel.startswith("articles/"):
-                    draft = (ROOT / "build" / "drafts" / rel).resolve()
-                    if draft.exists():
+                # 261128 起也補還沒上線的整頁預覽（例如 recalls.html，_meta.publish 為 false 時只產到 build/drafts/）
+                if not target.exists():
+                    drafts = (ROOT / "build" / "drafts").resolve()
+                    draft = (drafts / rel).resolve()
+                    if str(draft).startswith(str(drafts)) and draft.is_file():
                         target = draft
                 return self._file(target)
             if path == "/api/overview":
