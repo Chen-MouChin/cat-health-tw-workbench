@@ -703,7 +703,7 @@ def deployed_source_sha(site_sha: str) -> str:
 
 
 # publish_site.py 會發佈到公開 repo 的路徑
-PUBLISHED_PATHS = ["frontend", "README.md", "README.en.md", "publish/site"]
+PUBLISHED_PATHS = ["frontend", "publish/site"]
 
 
 def deploy_status() -> dict:

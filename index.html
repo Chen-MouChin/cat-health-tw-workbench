@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="shim.js?v=89ad6c6a9a"></script>
+<script src="shim.js?v=3fd6577a3a"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>貓健康站 工作檯</title>
@@ -1570,7 +1570,7 @@ createApp({
     const askName = ref(false), nameInput = ref(reviewerName), showGuide = ref(false);
     const dep = ref(null), depOut = ref('');
     const cites = ref([]), cs = ref(''), cq = ref(''), onlyCited = ref(true), cg = ref('all');
-    // 文獻分級（research/verify_llm/triage.py）：AI 整理證據，負責人裁決
+    // 文獻分級（scripts/verify_llm/triage.py）：AI 整理證據，負責人裁決
     const GRADE_NAME = { A: '低風險', B: '中風險', C: '高風險', D: '不可驗證' };
     const GRADE_TIP = { A: '讀過全文或完整網頁、書目相符、核對出的問題都已改：快速覆核後核准', B: '只有摘要或無法自動比對書目：檢查引用範圍與措辭',
                         C: '書目對不上、原文核對有寫錯或原文沒寫：逐項人工查證', D: '抓不到原文或還沒核對：暫停引用、換來源或人工開網頁' };
