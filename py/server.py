@@ -503,13 +503,15 @@ def web_url_ok(u) -> bool:
 
 
 def save_raw(slug: str, raw: str, base_hash: str = "", who: str = "", action: str = "修改內文",
-             gate: bool = True, extra: dict | None = None) -> dict:
+             gate: bool = True, extra: dict | None = None, owner: bool = False) -> dict:
     """工作檯直接編輯內文：先寫、跑 lint，有 FAIL 就還原並回報，壞的 Markdown 不進 build。
     base_hash 是打開編輯時的版本；檔案在那之後被改過就回 conflict，不蓋掉別人的修改。
-    每次都把修改前後的版本存進 VERSIONS，撤銷與回到初稿靠這個。gate=False（撤銷、還原）時 lint 只回報、不擋。"""
+    每次都把修改前後的版本存進 VERSIONS，撤銷與回到初稿靠這個。gate=False（撤銷、還原）時 lint 只回報、不擋。
+    owner=True 只給負責人直接編輯內文用；其他路徑（小幫手存檔、套用建議、匯入、還原）都不能動 pack.OWNER_FIELDS。"""
     p = find_article(slug)
     if not p:
         raise FileNotFoundError(slug)
+    raw = raw.replace("\r\n", "\n").replace("\r", "\n")
     with LOCK:
         before = p.read_text(encoding="utf-8")
         if base_hash and text_hash(before) != base_hash:
@@ -517,6 +519,8 @@ def save_raw(slug: str, raw: str, base_hash: str = "", who: str = "", action: st
             by = f"{last['who']} 在 {last['at'][11:16]} " if last else ""
             return {"ok": False, "conflict": True,
                     "error": f"這篇在你打開之後被{by}改過。你的修改還在編輯框裡，請先複製起來，重新載入後再貼上。"}
+        if not owner:
+            raw = pack.keep_status(raw, before)
         if raw == before:
             return {"ok": True, "unchanged": True, "warns": []}
         # 夾帶程式碼的一律不寫進去，還原、接續進度（gate=False）也一樣
@@ -524,6 +528,12 @@ def save_raw(slug: str, raw: str, base_hash: str = "", who: str = "", action: st
         if bad:
             return {"ok": False, "error": f"文章不能放 HTML 標籤或程式碼網址：{bad}",
                     "fails": [["html-block", f"含 HTML 標籤或程式碼網址「{bad}」"]]}
+        # 用 build 的讀法再對一次：開頭欄位拆得再怪，build 讀到的上線狀態也要和原本一樣
+        if not owner:
+            was, now = lint.front_values(before), lint.front_values(raw)
+            diff = [f for f in pack.OWNER_FIELDS if was.get(f) != now.get(f)]
+            if diff:
+                return {"ok": False, "error": "這些欄位只有負責人能改：" + "、".join(diff), "fails": [["frontmatter", "、".join(diff)]]}
         p.write_text(raw, encoding="utf-8")
         _LINT_MTIME.clear()
         citations = load_citations()
@@ -1501,6 +1511,7 @@ EVENTS = EventLog()
 
 class Handler(SimpleHTTPRequestHandler):
     role = ""
+    preview = ""   # /site/ 的頁面："strict" 不執行行內程式；看實際檔案位置決定，不看網址怎麼寫
 
     def _gate(self, query_token: str = "") -> bool:
         """所有請求先過這關：Host 標頭、來源位址、通行碼。不通過就回 403。"""
@@ -1528,9 +1539,9 @@ class Handler(SimpleHTTPRequestHandler):
         # 不讓別的網站把工作檯嵌進去騙點；檔案照宣告的類型用。文章預覽只跑網站自己的 js 檔，
         # 文章裡夾帶的程式碼不執行（預覽和工作檯同一個網址，跑起來就有負責人的權限）
         csp = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
-        if urllib.parse.unquote(self.path.split("?")[0]).startswith("/site/"):
+        if self.preview:
             csp += "; form-action 'none'"
-            if "/articles/" in urllib.parse.unquote(self.path):
+            if self.preview == "strict":
                 csp += "; script-src 'self'"
         self.send_header("Content-Security-Policy", csp)
         self.send_header("X-Frame-Options", "SAMEORIGIN")
@@ -1603,6 +1614,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        self.preview = ""
         u = urllib.parse.urlsplit(self.path)
         path = urllib.parse.unquote(u.path)
         qs = urllib.parse.parse_qs(u.query)
@@ -1635,8 +1647,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._file(WB / "vendor" / name)
             if path.startswith("/site/"):
                 rel = path[len("/site/"):] or "index.html"
+                self.preview = "strict"
                 target = (FRONTEND / rel).resolve()
-                if not str(target).startswith(str(FRONTEND.resolve())):
+                if not target.is_relative_to(FRONTEND.resolve()):
                     return self.send_error(403)
                 if target.is_dir():
                     target = target / "index.html"
@@ -1645,8 +1658,11 @@ class Handler(SimpleHTTPRequestHandler):
                 if not target.exists():
                     drafts = (ROOT / "build" / "drafts").resolve()
                     draft = (drafts / rel).resolve()
-                    if str(draft).startswith(str(drafts)) and draft.is_file():
+                    if draft.is_relative_to(drafts) and draft.is_file():
                         target = draft
+                # 網站自己手寫的頁面（醫院、文獻庫、工具）要跑行內程式才能預覽；文章與文章列表一律不跑
+                if not any(x.lower() == "articles" for x in target.resolve().relative_to(ROOT.resolve()).parts):
+                    self.preview = "site"
                 return self._file(target)
             if path == "/api/overview":
                 local = self._is_local()
@@ -1801,6 +1817,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self.send_error(404)
 
     def do_POST(self):
+        self.preview = ""
         if self.headers.get("X-Workbench") != "1":
             return self._json({"error": "missing X-Workbench header"}, 403)
         path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
@@ -1837,12 +1854,7 @@ class Handler(SimpleHTTPRequestHandler):
             if m_raw:
                 if "raw" not in body:
                     return self._json({"error": "沒有 raw"}, 400)
-                raw = str(body["raw"])
-                fp = find_article(m_raw.group(1))
-                if self.role != "owner" and fp:
-                    # 上線狀態、審核日期只有負責人能改：小幫手存檔時一律沿用原本的
-                    raw = pack.keep_status(raw, fp.read_text(encoding="utf-8"))
-                res = save_raw(m_raw.group(1), raw, body.get("base_hash", ""), self.who)
+                res = save_raw(m_raw.group(1), str(body["raw"]), body.get("base_hash", ""), self.who, owner=self.role == "owner")
                 if res.get("ok") and not res.get("unchanged"):
                     b = build_site()
                     res["build_ok"] = b["ok"]

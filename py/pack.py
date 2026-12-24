@@ -86,7 +86,7 @@ def content_hash(text: str) -> str:
 
 
 # 只有負責人能改的欄位。鍵名前後的空白、引號、大小寫先去掉再比，「 quality : reviewed」也擋得到
-OWNER_FIELDS = ("quality", "last_reviewed", "review_notes", "preview", "ads")
+OWNER_FIELDS = ("quality", "last_reviewed", "review_notes", "preview", "ads", "slug")   # slug 是輸出檔名與網址
 
 
 def _owner_field(line: str) -> str:
