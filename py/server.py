@@ -282,10 +282,10 @@ def completion(body: str, lint_r: dict, citations: dict, rec: dict, stage: str) 
     appr = sum(1 for k in keys if (citations.get(k) or {}).get("status") == "approved")
     checks = len([v for v in (rec.get("checklist") or {}).values() if isinstance(v, dict)])
     open_c = len([c for c in rec.get("comments", []) if not c.get("resolved")])
-    struct = "30 秒重點" in body and "常見問題" in body
+    struct = ("重點速覽" in body or "30 秒重點" in body) and "常見問題" in body
     n_warn = len(lint_r.get("warns", []))
     parts = [
-        {"label": "照寫作規範改寫過（有「30 秒重點」與「常見問題」）", "got": 20 if struct else 0, "max": 20,
+        {"label": "照寫作規範改寫過（有「重點速覽」與「常見問題」）", "got": 20 if struct else 0, "max": 20,
          "note": "有" if struct else "還是舊稿"},
         {"label": "寫作規範檢查", "got": 0 if lint_r.get("fails") else max(0, 15 - 3 * n_warn), "max": 15,
          "note": f"{len(lint_r['fails'])} 個 FAIL" if lint_r.get("fails") else f"0 FAIL、{n_warn} 個 WARN（每個扣 3 分）"},
