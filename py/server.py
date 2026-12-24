@@ -100,7 +100,7 @@ HELPER_DIR = ROOT / "build" / "helper"   # 產生的審稿包與 exe（build/ �
 OWNER_NAME = "Chen-MouChin"
 # 審稿程式的版本。改了小幫手看得到的功能就加一版，並同步更新 workbench/helper/使用手冊.txt 的版本與更新紀錄
 # （test_workbench.py 會檢查兩邊一致）
-VERSION = "1.9"
+VERSION = "1.10"
 # 開始審稿.exe 外殼的版本（helper_main.py 的 LAUNCHER 設進環境變數）；外殼太舊、跑不動審稿包附的新程式時，
 # 會改跑 exe 內建的舊程式，並在畫面上請小幫手跟負責人要完整版審稿包
 LAUNCHER = os.environ.get("WB_LAUNCHER", "")
@@ -497,6 +497,11 @@ def restore(slug: str, mode: str, who: str) -> dict:
     return res
 
 
+def web_url_ok(u) -> bool:
+    """文獻網址只收 http／https；javascript: 之類的點下去會執行程式碼。空的可以。"""
+    return not u or bool(re.match(r"https?://[^\s\"'<>]+$", str(u), re.I))
+
+
 def save_raw(slug: str, raw: str, base_hash: str = "", who: str = "", action: str = "修改內文",
              gate: bool = True, extra: dict | None = None) -> dict:
     """工作檯直接編輯內文：先寫、跑 lint，有 FAIL 就還原並回報，壞的 Markdown 不進 build。
@@ -514,6 +519,11 @@ def save_raw(slug: str, raw: str, base_hash: str = "", who: str = "", action: st
                     "error": f"這篇在你打開之後被{by}改過。你的修改還在編輯框裡，請先複製起來，重新載入後再貼上。"}
         if raw == before:
             return {"ok": True, "unchanged": True, "warns": []}
+        # 夾帶程式碼的一律不寫進去，還原、接續進度（gate=False）也一樣
+        bad = lint.unsafe_html(raw)
+        if bad:
+            return {"ok": False, "error": f"文章不能放 HTML 標籤或程式碼網址：{bad}",
+                    "fails": [["html-block", f"含 HTML 標籤或程式碼網址「{bad}」"]]}
         p.write_text(raw, encoding="utf-8")
         _LINT_MTIME.clear()
         citations = load_citations()
@@ -804,6 +814,29 @@ def all_slugs() -> dict[str, Path]:
     return out
 
 
+def citation_uses() -> dict[str, list[dict]]:
+    """每筆文獻被哪些文章的哪幾句引用（直接讀文章，不靠 cited_by）；public 是文章頁已經在公開網站。公開的排前面。"""
+    out: dict[str, list[dict]] = {}
+    for p in article_files():
+        fm, _, body = parse_fm(p.read_text(encoding="utf-8"))
+        slug = fm.get("slug") or p.stem
+        public = (ROOT / "frontend" / "articles" / f"{slug}.html").exists()
+        per: dict[str, list[str]] = {}
+        for line in body.splitlines():
+            if "[^" not in line or re.match(r"^\[\^[^\]]+\]:", line):
+                continue
+            for s in re.split(r"(?<=[。！？])(?!\[\^)", line):
+                keys = set(re.findall(r"\[\^([^\]]+)\]", s))
+                text = re.sub(r"\*\*|\[\^[^\]]+\]", "", s).strip(" -*>#")
+                for k in keys:
+                    per.setdefault(k, []).append(text)
+        for k, sents in per.items():
+            out.setdefault(k, []).append({"slug": slug, "title": fm.get("title") or slug, "public": public, "sentences": sents})
+    for v in out.values():
+        v.sort(key=lambda u: not u["public"])
+    return out
+
+
 def helper_exe():
     sys.path.insert(0, str(WB / "helper"))
     import build_exe  # noqa: E402
@@ -908,6 +941,9 @@ def apply_cite_changes(incoming: dict, who: str, at: str, force: bool = False) -
         for key, inc in incoming.items():
             if key not in data or not isinstance(inc, dict):
                 rows.append({"key": key, "kind": "gone", "result": "文獻庫已經沒有這筆"})
+                continue
+            if not web_url_ok(inc.get("url")):
+                rows.append({"key": key, "kind": "gone", "result": "網址不是 http 或 https 開頭，沒有套用"})
                 continue
             cur = data[key]
             mine = pack.cite_hash(cur)
@@ -1488,6 +1524,19 @@ class Handler(SimpleHTTPRequestHandler):
             return False
         return True
 
+    def end_headers(self):
+        # 不讓別的網站把工作檯嵌進去騙點；檔案照宣告的類型用。文章預覽只跑網站自己的 js 檔，
+        # 文章裡夾帶的程式碼不執行（預覽和工作檯同一個網址，跑起來就有負責人的權限）
+        csp = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+        if urllib.parse.unquote(self.path.split("?")[0]).startswith("/site/"):
+            csp += "; form-action 'none'"
+            if "/articles/" in urllib.parse.unquote(self.path):
+                csp += "; script-src 'self'"
+        self.send_header("Content-Security-Policy", csp)
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
+
     def _is_local(self) -> bool:
         """請求是不是從這台電腦本機來的（不是區網的平板）。"""
         try:
@@ -1516,7 +1565,8 @@ class Handler(SimpleHTTPRequestHandler):
         if not path.is_file():
             self.send_error(404)
             return
-        ctype = self.guess_type(str(path))
+        # .js、.css 不靠 Windows 登錄檔猜：有的電腦會猜成純文字，加了 nosniff 就載不進來
+        ctype = {".js": "text/javascript", ".css": "text/css"}.get(path.suffix) or self.guess_type(str(path))
         if path.suffix in (".html", ".js", ".css", ".json", ".svg", ".md"):
             ctype += "; charset=utf-8"
         data = path.read_bytes()
@@ -1642,6 +1692,7 @@ class Handler(SimpleHTTPRequestHandler):
                 data = load_citations()
                 status = qs.get("status", [""])[0]
                 tri = {} if HELPER else load_triage()
+                uses = citation_uses()
                 items = []
                 for k, v in data.items():
                     if k == "_meta":
@@ -1651,6 +1702,7 @@ class Handler(SimpleHTTPRequestHandler):
                     items.append({"key": k, **{f: v.get(f, "") for f in (
                         "title", "title_zh", "authors", "source", "year", "url", "pdf_url", "status", "abstract_zh", "notes", "type")},
                         "url_verified": bool(v.get("url_verified")), "cited_by": v.get("cited_by") or [],
+                        "uses": uses.get(k, []),
                         # 文獻分級只對還沒核准的有意義；核准後不顯示
                         "triage": tri.get(k) if v.get("status") != "approved" else None})
                 return self._json(items)
@@ -1785,7 +1837,12 @@ class Handler(SimpleHTTPRequestHandler):
             if m_raw:
                 if "raw" not in body:
                     return self._json({"error": "沒有 raw"}, 400)
-                res = save_raw(m_raw.group(1), body["raw"], body.get("base_hash", ""), self.who)
+                raw = str(body["raw"])
+                fp = find_article(m_raw.group(1))
+                if self.role != "owner" and fp:
+                    # 上線狀態、審核日期只有負責人能改：小幫手存檔時一律沿用原本的
+                    raw = pack.keep_status(raw, fp.read_text(encoding="utf-8"))
+                res = save_raw(m_raw.group(1), raw, body.get("base_hash", ""), self.who)
                 if res.get("ok") and not res.get("unchanged"):
                     b = build_site()
                     res["build_ok"] = b["ok"]
@@ -1863,6 +1920,8 @@ class Handler(SimpleHTTPRequestHandler):
                         verified = body["url_verified"] if "url_verified" in body else data[key].get("url_verified")
                         if not verified:
                             return self._json({"error": "要先打開原文核對並勾「url 已驗證」，才能 approve"}, 400)
+                    if not web_url_ok(body.get("url")):
+                        return self._json({"error": "原文網址要用 http 或 https 開頭，中間不能有空白"}, 400)
                     for f in ("status", "title_zh", "abstract_zh", "notes", "url"):
                         if f in body:
                             data[key][f] = body[f]

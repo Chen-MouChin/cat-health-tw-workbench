@@ -85,20 +85,30 @@ def content_hash(text: str) -> str:
     return hashlib.sha256(norm(text).encode("utf-8")).hexdigest()[:16]
 
 
+# 只有負責人能改的欄位。鍵名前後的空白、引號、大小寫先去掉再比，「 quality : reviewed」也擋得到
+OWNER_FIELDS = ("quality", "last_reviewed", "review_notes", "preview", "ads")
+
+
+def _owner_field(line: str) -> str:
+    k, colon, _ = line.partition(":")
+    k = k.strip().strip("\"'").strip().lower()
+    return k if colon and k in OWNER_FIELDS else ""
+
+
 def keep_status(new: str, cur: str) -> str:
     """new 的內容，配上 cur 的審核狀態行。撤銷、還原、套用小幫手的版本都不會改到上線狀態。"""
     mn, mc = FM_RE.match(new), FM_RE.match(cur)
     if not mn or not mc:
         return new
-    cur_lines = {STATUS_LINE.match(l).group(1): l for l in mc.group(2).split("\n") if STATUS_LINE.match(l)}
+    cur_lines = {_owner_field(l): l for l in mc.group(2).split("\n") if _owner_field(l)}
     out, done = [], set()
     for l in mn.group(2).split("\n"):
-        m = STATUS_LINE.match(l)
-        if not m:
+        k = _owner_field(l)
+        if not k:
             out.append(l)
-        elif m.group(1) in cur_lines and m.group(1) not in done:
-            out.append(cur_lines[m.group(1)])
-            done.add(m.group(1))
+        elif k in cur_lines and k not in done:
+            out.append(cur_lines[k])
+            done.add(k)
     out += [l for k, l in cur_lines.items() if k not in done]
     return mn.group(1) + "\n".join(out) + mn.group(3) + mn.group(4)
 

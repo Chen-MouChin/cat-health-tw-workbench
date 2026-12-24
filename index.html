@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="shim.js?v=5b393b6bca"></script>
+<script src="shim.js?v=8e10d83bbb"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>貓健康站 工作檯</title>
@@ -313,7 +313,20 @@
   .feed .row { display:flex; gap:8px; padding:6px 0; border-bottom:1px solid #f0ece4; font-size:13px; align-items:baseline; }
   .feed .row .at { color:var(--faint); font-size:12px; flex:none; width:88px; }
   .feed a { cursor:pointer; color:var(--text); text-decoration:underline; text-decoration-color:var(--border); }
-  .cit-row textarea { min-height:60px; }
+  .cit-row textarea { min-height:60px; field-sizing:content; max-height:60vh; }
+  .cite-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  @media (min-width:1000px) { .cite-bar { position:sticky; top:var(--toph, 56px); z-index:4; margin:0 -16px 12px; padding:8px 16px; background:var(--bg); }
+    .cite-head { position:sticky; top:calc(var(--toph, 56px) + var(--barh, 52px)); z-index:3; margin:-14px -16px 0; padding:10px 16px; background:var(--card); border-radius:12px 12px 0 0; border-bottom:1px solid #f0ece4; } }
+  .cite-card .ct { margin:10px 0 2px; font-size:16px; font-weight:600; line-height:1.5; }
+  .cite-card .cl { display:flex; align-items:center; gap:8px; min-height:26px; font-size:12px; color:var(--muted); }
+  /* 縮略：摘要留 4 行、備註 1 行，中文標題與網址欄收起來；按「展開全文」或點進去編輯就展開 */
+  .cite-card .cit-row textarea { box-sizing:border-box; line-height:20px; }
+  .cite-card.fold .cit-row textarea { min-height:0; max-height:88px; padding-bottom:0; overflow:hidden; resize:none; }
+  .cite-card.fold .cit-row textarea.nt { min-height:28px !important; max-height:28px; }
+  .cite-card.fold .fx { display:none; }
+  .uses { margin-top:10px; font-size:13px; line-height:1.6; }
+  .uses summary { cursor:pointer; }
+  .uses ul { margin:2px 0 8px; padding-left:18px; }
 
   .modal-bg { position:fixed; inset:0; background:rgba(29,29,31,.4); z-index:50; display:flex; align-items:center; justify-content:center; padding:16px; }
   .xfer-qr { display:block; margin:8px auto; width:min(560px, 86vw, 62vh); height:auto; background:#fff; image-rendering:pixelated; }
@@ -378,6 +391,17 @@
   body.tablet .review > .col:first-child { max-height:none; }
   body.tablet .center { height:auto; }
   body.tablet .seg button, body.tablet .stabs button { padding:7px 12px; }
+  /* 往下捲時頁首縮起來、往上捲時出現（navShow）。審文章時欄位自己捲，頁首讓出的高度補給欄位 */
+  header.top { transition:transform .2s, margin-bottom .2s; }
+  .cite-bar, .cite-head { transition:top .2s; }
+  .review, .center { transition:height .2s; }
+  body.navoff header.top { transform:translateY(-100%); }
+  body.navoff:has(.col.center) header.top { margin-bottom:calc(-1 * var(--navh, 0px)); }
+  body.navoff .review:has(.col.center) { height:calc(100vh - 92px + var(--navh, 0px)); }
+  body.tablet.navoff .review:has(.col.center) { height:calc(100dvh - 16px); }
+  body.phone.navoff .review:has(.col.center) { height:auto; }
+  body.phone.navoff .center { height:calc(100dvh - 150px + var(--navh, 0px)); }
+  @media (prefers-reduced-motion: reduce) { header.top, .cite-bar, .cite-head, .review, .center { transition:none; } }
   .tdrawer-bg { position:fixed; inset:0; z-index:30; background:rgba(29,29,31,.35); }
   body.tport .review { grid-template-columns:minmax(0,1fr); }
   body.tport .review.hascur > .col.tl, body.tport .review > .col.side { position:fixed; top:0; bottom:0; z-index:31; max-height:none; border-radius:0; box-shadow:0 0 24px rgba(0,0,0,.18); }
@@ -789,6 +813,7 @@
           <div v-if="!cur.citations.length" class="muted">這篇沒有註腳。</div>
           <div v-else class="queue" style="padding:0">
             <button v-for="f in CITE_FILTERS" :key="f.id" :class="{on: citeF===f.id}" @click="citeF=f.id">{{ f.label }} {{ cur.citations.filter(f.test).length }}</button>
+            <span style="margin-left:auto; display:flex; gap:6px"><button class="btn sm" @click="foldAbs(false)">全部縮略</button><button class="btn sm" @click="foldAbs(true)">全部展開</button></span>
           </div>
           <div v-if="cur.citations.length && !shownCites.length" class="muted">這個篩選沒有文獻。</div>
           <div v-for="c in shownCites" :key="c.key" :id="'cite-card-' + c.key" class="cite">
@@ -797,8 +822,9 @@
             <div class="ctx" v-for="(ctx, i) in c.contexts" :key="i" v-html="fmtCtx(ctx, c.key)"></div>
             <div v-if="c.found && c.abstract_zh" class="a" :class="{open: absOpen[c.key]}" @click="absOpen[c.key] || toggleAbs(c.key)" :title="absOpen[c.key] ? '' : '點一下展開摘要全文'">{{ c.abstract_zh }}</div>
             <div v-if="c.found && c.abstract_zh" class="a-hint" @click="toggleAbs(c.key)">{{ absOpen[c.key] ? '▲ 收起摘要' : '▼ 展開摘要全文' }}</div>
+            <button v-if="c.found && c.abstract_zh" class="btn sm" style="margin-top:4px" @click="copyCite(c, 'abs')">{{ copied === c.key + 'abs' ? '已複製 ✓' : '複製摘要' }}</button>
             <div v-if="c.found && c.url" style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
-              <a :href="c.url" target="_blank" rel="noopener" class="btn sm open-src">開啟原文 ↗</a>
+              <a :href="webUrl(c.url)" target="_blank" rel="noopener" class="btn sm open-src">開啟原文 ↗</a>
               <label style="font-size:12px; cursor:pointer"><input type="checkbox" :checked="c.url_verified" @change="citeSet(c.key, {url_verified: $event.target.checked})"> 我開過原文，網址有效</label>
             </div>
             <div v-if="c.found" style="margin-top:8px; display:flex; gap:6px">
@@ -883,24 +909,29 @@
 
     <!-- 文獻核對 -->
     <section v-if="tab==='cites'">
-      <div class="toolbar">
+      <div class="toolbar cite-bar">
         <select v-model="cs" @change="loadCites"><option value="">全部狀態</option><option value="pending_review">待審</option><option value="needs_review">需要再看</option><option value="approved">已核准</option><option value="rejected">不採用</option></select>
         <label><input type="checkbox" v-model="onlyCited"> 只看被引用的</label>
+        <label><input type="checkbox" v-model="onlyPub"> 只看公開文章用到的</label>
         <span class="grade-tabs" v-if="cites.some(c => c.triage)">
           <button v-for="g in GRADE_TABS" :key="g.id" class="btn sm" :class="{on: cg===g.id}" @click="cg=g.id" :title="g.tip">{{ g.label }} {{ cites.filter(c => g.test(c)).length }}</button>
         </span>
-        <input v-model="cq" placeholder="搜尋 key / 標題" style="width:200px">
+        <input v-model.trim="cq" type="search" placeholder="搜尋 key、標題、摘要" style="width:200px">
         <span class="muted">{{ citesFiltered.length }} 筆</span>
+        <span style="margin-left:auto; display:flex; gap:6px">
+          <button class="btn sm" @click="foldCites(false)">全部縮略</button>
+          <button class="btn sm" @click="foldCites(true)">全部展開</button>
+        </span>
         <span class="muted" v-if="!isOwner" style="font-size:12px">你可以核對原文、修中文摘要<template v-if="isHelper">（寄回時會一起帶回去）</template>；核准由網站負責人按。</span>
       </div>
-      <div class="card cite-card" v-for="c in citesFiltered" :key="c.key" :class="c._flash" style="margin-bottom:10px">
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <div class="card cite-card" v-for="c in citesFiltered" :key="c.key" :id="'lib-' + c.key" :class="[c._flash, { fold: !citeOpen(c) }]" style="margin-bottom:10px; scroll-margin-top:calc(var(--toph, 56px) + var(--barh, 52px) + 4px)">
+        <div class="cite-head">
           <span style="font-family:ui-monospace,monospace; font-size:12px">{{ c.key }}</span>
           <span class="pill" :class="'s-'+c.status">{{ citeLabel(c.status) }}</span>
           <span v-if="c.triage" class="pill grade" :class="'g-'+c.triage.grade" :title="GRADE_TIP[c.triage.grade]">{{ c.triage.grade }} {{ GRADE_NAME[c.triage.grade] }}</span>
-          <span class="muted" style="font-size:12px">{{ c.source }} · {{ c.year }} · 被 {{ c.cited_by.length }} 篇引用</span>
-          <a v-if="c.url" :href="c.url" target="_blank" rel="noopener" class="btn sm open-src">原文 ↗</a>
-          <a v-if="c.pdf_url" :href="c.pdf_url" target="_blank" rel="noopener" class="btn sm open-src">PDF ↗</a>
+          <span class="muted" style="font-size:12px">{{ c.source }} · {{ c.year }} · 被 {{ c.uses.length }} 篇引用<template v-if="c.uses.some(u => u.public)">（公開 {{ c.uses.filter(u => u.public).length }}）</template></span>
+          <a v-if="c.url" :href="webUrl(c.url)" target="_blank" rel="noopener" class="btn sm open-src">原文 ↗</a>
+          <a v-if="c.pdf_url" :href="webUrl(c.pdf_url)" target="_blank" rel="noopener" class="btn sm open-src">PDF ↗</a>
           <label style="font-size:12px"><input type="checkbox" v-model="c.url_verified"> 網址已驗證</label>
           <span style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center">
             <button class="btn" @click="verify(c)" :disabled="c._v && c._v.running" v-if="ov.caps ? ov.caps.verify : isOwner" title="到原文找摘要裡的每個數字">
@@ -911,9 +942,9 @@
               <span class="spin" v-if="c._save === 'saving' && c._act === 'save'"></span>{{ c._save === 'saving' && c._act === 'save' ? '儲存中…' : (c._save === 'saved' && !citeDirty(c) ? '已儲存 ✓' : '儲存') }}
             </button>
             <template v-if="isOwner">
-              <button class="btn primary" :class="{ approved: c.status === 'approved' && !citeDirty(c) }" @click="citeSave(c,'approved','approve')"
-                      :disabled="!c.url_verified || c._save === 'saving' || (c.status === 'approved' && !citeDirty(c))">
-                <span class="spin" v-if="c._save === 'saving' && c._act === 'approve'"></span>{{ c._save === 'saving' && c._act === 'approve' ? '核准中…' : (c.status === 'approved' && !citeDirty(c) ? '已核准 ✓' : '核准') }}
+              <button class="btn primary" :class="{ approved: c.status === 'approved' && !citeDirty(c) }" @click="citeApprove(c)"
+                      :disabled="c._save === 'saving' || (c.status === 'approved' && !citeDirty(c))">
+                <span class="spin" v-if="c._save === 'saving' && c._act === 'approve'"></span>{{ c._save === 'saving' && c._act === 'approve' ? '核准中…' : (c.status === 'approved' && !citeDirty(c) ? '已核准 ✓' : (c.url_verified ? '核准' : '看過原文，核准')) }}
               </button>
               <button class="btn danger" @click="citeSave(c,'rejected','reject')" :disabled="c._save === 'saving' || c.status === 'rejected'">{{ c.status === 'rejected' ? '已不採用' : '不採用' }}</button>
             </template>
@@ -925,18 +956,27 @@
           <details :open="!c.triage.todo.length"><summary>程式整理的證據（{{ c.triage.from }}）</summary><ul><li v-for="(e, i) in c.triage.evidence" :key="'e'+i">{{ e }}</li></ul></details>
         </div>
         <div class="cite-state">
-          <span v-if="isOwner && !c.url_verified && c.status !== 'approved'" class="muted">要核准，先打開原文核對，再勾「網址已驗證」</span>
           <span v-if="citeDirty(c)" class="dirty-note">● 有修改還沒儲存</span>
           <span v-else-if="c._savedAt" class="saved-note">✓ {{ c._savedMsg }}（{{ c._savedAt }}）</span>
           <span v-if="c._err" class="err-note">✗ {{ c._err }}</span>
         </div>
+        <div class="ct">{{ c.title_zh || c.title }}</div>
         <div class="grid2 cit-row" style="margin-top:8px">
           <div><div class="muted" style="font-size:12px">英文標題</div><div style="font-size:13px">{{ c.title }}</div>
-            <div class="muted" style="font-size:12px; margin-top:6px">中文標題</div><input v-model="c.title_zh" style="width:100%">
-            <div class="muted" style="font-size:12px; margin-top:6px">原文網址</div><input v-model="c.url" style="width:100%" placeholder="https://..."></div>
-          <div><div class="muted" style="font-size:12px">中文摘要（改寫，不照抄原文）</div><textarea v-model="c.abstract_zh"></textarea></div>
+            <div class="fx"><div class="muted" style="font-size:12px; margin-top:6px">中文標題</div><input v-model="c.title_zh" style="width:100%">
+            <div class="muted" style="font-size:12px; margin-top:6px">原文網址</div><input v-model="c.url" style="width:100%" placeholder="https://..."></div></div>
+          <div><div class="cl">中文摘要（改寫，不照抄原文）
+              <button class="btn sm" style="margin-left:auto" @click="copyCite(c, 'abs')" :disabled="!c.abstract_zh">{{ copied === c.key + 'abs' ? '已複製 ✓' : '複製摘要' }}</button>
+              <button class="btn sm" @click="copyCite(c, 'all')" title="標題、網址、摘要、引用它的句子">{{ copied === c.key + 'all' ? '已複製 ✓' : '複製整筆' }}</button></div>
+            <textarea v-model="c.abstract_zh" @focus="openCite(c)"></textarea></div>
         </div>
-        <div style="margin-top:6px"><div class="muted" style="font-size:12px">備註</div><input v-model="c.notes" style="width:100%"></div>
+        <div class="cit-row" style="margin-top:6px"><div class="muted" style="font-size:12px">備註</div><textarea class="nt" v-model="c.notes" style="min-height:36px" @focus="openCite(c)"></textarea></div>
+        <button v-if="!citeOpen(c)" class="btn sm" style="margin-top:8px" @click="openCite(c)">展開全文</button>
+        <details class="uses" v-if="c.uses.length" :open="citeOpen(c)">
+          <summary>文章裡引用它的句子（{{ c.uses.reduce((n, u) => n + u.sentences.length, 0) }} 句）</summary>
+          <div v-for="u in c.uses" :key="u.slug"><a href="#" @click.prevent="openReview(u.slug)">{{ u.title }}</a> <span class="muted">{{ u.public ? '公開' : '未上線' }}</span>
+            <ul><li v-for="(s, i) in u.sentences" :key="i">{{ s }}</li></ul></div>
+        </details>
         <div class="vres" v-if="c._v && (c._v.running || c._v.res || c._v.err)">
           <div v-if="c._v.running" class="muted"><span class="spin"></span>正在下載原文、逐一找摘要裡的數字（第一次大約 5 到 30 秒，之後用快取）</div>
           <div v-else-if="c._v.err" class="err-note" style="color:var(--red)">✗ {{ c._v.err }}</div>
@@ -1425,6 +1465,8 @@ const api = {
   get: (u) => fetch(u, { headers: { 'X-Reviewer': encodeURIComponent(reviewerName || '') } }).then(asJson, offline),
   post: (u, b) => fetch(u, { method: 'POST', headers: headers(), body: JSON.stringify(b || {}) }).then(asJson, offline),
 };
+// 只開 http／https 的網址，其他（例如 javascript:）不給點
+const webUrl = (u) => /^https?:\/\//i.test(u || '') ? u : undefined;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // ---- 分段編輯（像 Jupyter 的 cell）----
@@ -1569,7 +1611,8 @@ createApp({
     const activeCid = ref(''), replyTo = ref(''), replyText = ref('');
     const askName = ref(false), nameInput = ref(reviewerName), showGuide = ref(false);
     const dep = ref(null), depOut = ref('');
-    const cites = ref([]), cs = ref(''), cq = ref(''), onlyCited = ref(true), cg = ref('all');
+    const cites = ref([]), cs = ref('pending_review'), cq = ref(''), onlyCited = ref(true), onlyPub = ref(false), cg = ref('all'), copied = ref('');
+    let csLoaded = 'pending_review';
     // 文獻分級（scripts/verify_llm/triage.py）：AI 整理證據，負責人裁決
     const GRADE_NAME = { A: '低風險', B: '中風險', C: '高風險', D: '不可驗證' };
     const GRADE_TIP = { A: '讀過全文或完整網頁、書目相符、核對出的問題都已改：快速覆核後核准', B: '只有摘要或無法自動比對書目：檢查引用範圍與措辭',
@@ -1689,11 +1732,15 @@ createApp({
     async function loadArts() { arts.value = await api.get('/api/articles'); }
     async function loadActivity() { activity.value = await api.get('/api/activity'); }
     async function loadCites() {
+      const n = cites.value.filter(citeDirty).length;
+      if (n && !confirm(`有 ${n} 筆文獻改了還沒儲存，重新載入會不見。要繼續嗎？`)) { await nextTick(); cs.value = csLoaded; return; }
+      csLoaded = cs.value;
       const list = await api.get('/api/citations' + (cs.value ? '?status=' + cs.value : ''));
       if (!Array.isArray(list)) return say((list && list.error) || '文獻載入失敗', true);
       // 每張卡自己的狀態：核對結果、存檔中／已存、閃框；_orig 是載入時的快照，用來判斷「有修改還沒儲存」
       for (const c of list) Object.assign(c, { _v: null, _save: '', _act: '', _err: '', _flash: '', _savedAt: '', _savedMsg: '', _orig: citeSnap(c) });
       cites.value = list;
+      nextTick(() => { const b = document.querySelector('.cite-bar'); if (b && window.ResizeObserver && !b._ro) { b._ro = new ResizeObserver(() => document.documentElement.style.setProperty('--barh', b.offsetHeight + 'px')); b._ro.observe(b); } });
     }
     async function loadGit() { git.value = await api.get('/api/git'); }
     async function loadDeploy() { dep.value = await api.get('/api/deploy/status'); }
@@ -2172,6 +2219,8 @@ createApp({
       btn.addEventListener('mousedown', (ev) => ev.preventDefault());
       btn.addEventListener('click', () => { hide(); doc.getSelection().removeAllRanges(); startComment(picked); });
       doc.addEventListener('scroll', hide);
+      navShow(true); navPos.set(doc.scrollingElement, 0);
+      doc.addEventListener('scroll', () => navScroll(doc.scrollingElement), { passive: true });
 
       // 註腳：滑過看摘要，點了跳到右欄文獻
       const tip = doc.createElement('div'); tip.className = 'wb-tip'; doc.body.appendChild(tip);
@@ -2203,6 +2252,75 @@ createApp({
     // ---- 文獻 ----
     async function citeSet(key, patch) { const r = await api.post('/api/citations/' + key, patch); if (r.error) return say(r.error, true); say('已更新'); if (cur.value) reload(); loadOverview(); }
     const citeFlash = (c, ok) => { c._flash = ok ? 'flash-ok' : 'flash-bad'; setTimeout(() => { c._flash = ''; }, 1400); };
+    // 頁首往下捲縮起來、往上捲出現。navHold 是程式自己在捲、或版面剛變高的那一小段時間，不當成使用者在捲
+    let navOff = false, navLockTo = 0;
+    const navPos = new WeakMap();
+    const navHold = (ms = 400) => { navLockTo = Date.now() + ms; };
+    function navSize() {
+      const h = hdr.value ? hdr.value.offsetHeight : 0, st = document.documentElement.style;
+      st.setProperty('--navh', h + 'px'); st.setProperty('--toph', (navOff ? 0 : h) + 'px');
+    }
+    function navShow(on) {
+      if (navOff === !on) return;
+      navOff = !on; document.body.classList.toggle('navoff', navOff); navSize(); navHold();
+    }
+    function navScroll(el) {
+      const max = el.scrollHeight - el.clientHeight, y = Math.max(0, Math.min(el.scrollTop, max));
+      const from = navPos.get(el);
+      if (y <= 10) { navPos.set(el, y); if (from !== undefined) navShow(true); return; }
+      if (from === undefined || Date.now() < navLockTo) { navPos.set(el, y); return; }
+      // 記著這個方向走過的最遠點，反方向超過 24px 才算數，手指小抖動不會一直切換
+      if (navOff ? y > from : y < from) { navPos.set(el, y); return; }
+      if (Math.abs(y - from) < 24) return;
+      navPos.set(el, y);
+      if (navOff) navShow(true);
+      else if (y > 80 && max > (hdr.value ? hdr.value.offsetHeight : 0) + 120) navShow(false);
+    }
+    function onAnyScroll(e) {
+      if (e.target === document) {
+        if (tab.value === 'review' && (!phone.value || document.querySelector('.col.center'))) return;
+        return navScroll(document.scrollingElement);
+      }
+      if (!e.target.matches || !e.target.matches('.col, .cells, .history')) return;
+      if (e.target.matches('.cells') && document.activeElement && document.activeElement.matches('textarea')) return;  // 打字時不動
+      navScroll(e.target);
+    }
+    // 縮略／展開：全頁的選擇記在這台瀏覽器，預設縮略；個別展開的只在這次有效
+    const allOpen = ref(false), openKeys = ref({});
+    try { allOpen.value = localStorage.getItem('wb_cites_open') === '1'; } catch (e) { /* 不能存就用預設 */ }
+    const citeOpen = (c) => allOpen.value || !!openKeys.value[c.key];
+    const openCite = (c) => { if (!citeOpen(c)) openKeys.value = { ...openKeys.value, [c.key]: true }; };
+    function foldCites(on) {
+      // 記住畫面上最靠上的那一筆，縮放後停在同一筆，不會跳到別的地方
+      const bar = document.querySelector('.cite-bar'), y = bar ? bar.getBoundingClientRect().bottom : 0;
+      const at = scrollY > 60 && [...document.querySelectorAll('.cite-card')].find(e => e.getBoundingClientRect().bottom > y + 8);
+      navHold(); allOpen.value = on; openKeys.value = {};
+      try { localStorage.setItem('wb_cites_open', on ? '1' : ''); } catch (e) { /* 同上 */ }
+      nextTick(() => at && at.scrollIntoView({ block: 'start' }));
+    }
+    const foldAbs = (on) => { absOpen.value = on ? Object.fromEntries(shownCites.value.map(c => [c.key, true])) : {}; };
+    async function copyText(t) {
+      try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* 區網或舊瀏覽器不給用，改用選取複製 */ }
+      const x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.append(x); x.select();
+      const ok = document.execCommand('copy'); x.remove(); return ok;
+    }
+    async function copyCite(c, what) {
+      const uses = (c.uses || []).map(u => `【${u.title}】\n` + u.sentences.map(s => '- ' + s).join('\n')).join('\n');
+      const t = what === 'abs' ? c.abstract_zh : [c.key, c.title_zh, c.title, [c.authors, c.year].filter(Boolean).join('，'), c.url, '', '摘要：', c.abstract_zh, uses && '\n文章裡引用它的句子：\n' + uses].filter(x => x || x === '').join('\n');
+      if (!await copyText(t)) return say('沒辦法自動複製，請手動選取', true);
+      const id = c.key + what; copied.value = id; setTimeout(() => { if (copied.value === id) copied.value = ''; }, 2000);
+    }
+    /* 按「看過原文，核准」就一起記下網址已驗證；核准後捲到下一筆還沒處理的 */
+    async function citeApprove(c) {
+      const before = c.url_verified, list = [...document.querySelectorAll('.cite-card')].map(e => e.id.slice(4));
+      c.url_verified = true;
+      await citeSave(c, 'approved', 'approve');
+      if (c._err) { c.url_verified = before; return; }
+      const rest = list.slice(list.indexOf(c.key) + 1);
+      const next = rest.find(k => { const x = cites.value.find(y => y.key === k); return x && x.status !== 'approved' && x.status !== 'rejected'; });
+      const el = next && document.getElementById('lib-' + next);
+      if (el) setTimeout(() => { navShow(false); navHold(1200); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 500);
+    }
     const CITE_DONE = { save: '已儲存', approve: '已核准', reject: '已標成不採用', flag: '已標成需要再看' };
     async function citeSave(c, status, act = 'save') {
       c._err = '';
@@ -2777,22 +2895,28 @@ createApp({
         if (e.key === 'n') step(1); else if (e.key === 'p') step(-1);
         else if (e.key === 'Escape') closeDraft();
       });
-      window.addEventListener('beforeunload', (e) => { if (view.value === 'edit' && rawContent.value !== rawOrig.value) { e.preventDefault(); e.returnValue = ''; } });
+      const top = hdr.value;
+      document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
+      if (top) top.addEventListener('focusin', () => navShow(true));
+      navPos.set(document.scrollingElement, 0);
+      watch([tab, view, () => cur.value && cur.value.slug], () => navShow(true));
+      if (top && window.ResizeObserver) new ResizeObserver(navSize).observe(top);
+      window.addEventListener('beforeunload', (e) => { if ((view.value === 'edit' && rawContent.value !== rawOrig.value) || cites.value.some(citeDirty)) { e.preventDefault(); e.returnValue = ''; } });
     });
 
     return {
       ov, arts, cur, bump, activity, isOwner, me, tabs, tab, view, stab, rawContent, rawOrig, editErr, fq, fc, fs, stageNote, draft, draftBox, frame, nameBox, noteBox,
       phone, plist, sheet, sheetOpen, phoneComment, phonePass, phoneChanges, wbTok, tablet, tport, tlist, tside, hdr,
-      activeCid, replyTo, replyText, askName, nameInput, showGuide, dep, depOut, cites, cs, cq, onlyCited, out, git, msg, busy, toast, toastErr,
+      activeCid, replyTo, replyText, askName, nameInput, showGuide, dep, depOut, cites, cs, cq, onlyCited, onlyPub, copied, webUrl, copyCite, citeApprove, citeOpen, openCite, foldCites, foldAbs, out, git, msg, busy, toast, toastErr,
       pct, fmtTime, fmtAgo, fmtCtx, citeLabel, titleOf, diffLines, categories, queues, filtered, openComments, resolvedComments, chk, checkedCount, canPass, passWhy, steps, quoteInRaw,
       citesFiltered: computed(() => {
         const tab = GRADE_TABS.find(g => g.id === cg.value) || GRADE_TABS[0];
         const order = { C: 0, D: 1, B: 2, A: 3 };
-        return cites.value.filter(c => tab.test(c) && (!onlyCited.value || c.cited_by.length) && (!cq.value || c.key.includes(cq.value) || (c.title || '').includes(cq.value) || (c.title_zh || '').includes(cq.value)))
+        return cites.value.filter(c => tab.test(c) && (!onlyCited.value || c.uses.length || c.cited_by.length) && (!onlyPub.value || c.uses.some(u => u.public)) && (!cq.value || [c.key, c.title, c.title_zh, c.abstract_zh, c.authors].some(x => String(x || '').toLowerCase().includes(cq.value.toLowerCase()))))
           // 有分級的照風險排（高風險在前），同級引用多的在前；沒分級的維持原順序放後面
           .map((c, i) => [c, i]).sort((a, b) => {
             const ga = a[0].triage ? order[a[0].triage.grade] : 9, gb = b[0].triage ? order[b[0].triage.grade] : 9;
-            return ga - gb || (gb === 9 ? a[1] - b[1] : b[0].cited_by.length - a[0].cited_by.length || a[1] - b[1]);
+            return ga - gb || (gb === 9 ? a[1] - b[1] : b[0].uses.length - a[0].uses.length || a[1] - b[1]);
           }).map(x => x[0]);
       }),
       cg, GRADE_TABS, GRADE_NAME, GRADE_TIP,
