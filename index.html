@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="shim.js?v=f99ef2e64f"></script>
+<script src="shim.js?v=cc80d994cb"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>貓健康站 工作檯</title>
@@ -373,7 +373,9 @@
   body.phone .stabs .x { flex:none; width:52px; font-size:20px; }
   body.phone .pane { font-size:14px; }
   body.phone .pane button.btn.sm { padding:7px 12px; font-size:14px; }
-  body.phone .check .opts button { padding:6px 10px; font-size:13px; }
+  .check .hq { display:inline-block; width:18px; margin-left:6px; border:1px solid var(--border); border-radius:50%; text-align:center; font-size:12px; line-height:16px; color:var(--muted); }
+  body.phone .check { align-items:center; }
+  body.phone .check .opts button { padding:6px 12px; min-height:40px; font-size:14px; }
   body.phone .pane textarea { font-size:16px; }
   body.phone .toast { left:12px; right:12px; bottom:88px; max-width:none; }
 
@@ -655,7 +657,7 @@
 
       <div class="col side" v-if="cur && (phone ? (sheet && !plist) : (!tport || tside))">
         <div class="stabs">
-          <button :class="{on: stab==='review'}" @click="stab='review'">{{ phone ? '檢查清單與判斷' : '審稿' }}</button>
+          <button :class="{on: stab==='review'}" @click="stab='review'">{{ phone ? '清單' : '審稿' }}</button>
           <button :class="{on: stab==='comments'}" @click="stab='comments'">註解 {{ openComments.length || '' }}</button>
           <template v-if="!phone">
           <button :class="{on: stab==='cites'}" @click="stab='cites'">文獻 {{ cur.citations.length }}</button>
@@ -668,7 +670,7 @@
 
         <!-- 審稿 -->
         <div class="pane" v-if="stab==='review'">
-          <div>
+          <div v-if="!phone">
             <div style="font-weight:600; line-height:1.4">{{ cur.frontmatter.title }}</div>
             <div style="margin-top:6px; display:flex; gap:6px; align-items:center; flex-wrap:wrap">
               <span class="pill" :class="'st-'+cur.review.stage">{{ isHelper ? helperLabel(cur.review) : cur.review.stage_label }}</span>
@@ -680,28 +682,28 @@
 
           <div class="claimbox" v-if="cur.review.stage!=='approved' && !isHelper">
             <template v-if="cur.review.stage==='claimed' && cur.review.claimed_by===me">
-              <span>你正在審這篇。</span>
+              <span>你正在審{{ phone ? '' : '這篇。' }}</span>
               <button class="btn sm" @click="release">先放下</button>
             </template>
             <template v-else-if="cur.review.stage==='claimed'">
-              <span><b>{{ cur.review.claimed_by }}</b> 正在審這篇。可以先看、加註解，但建議換一篇審。</span>
+              <span><b>{{ cur.review.claimed_by }}</b> 正在審{{ phone ? '' : '這篇。可以先看、加註解，但建議換一篇審。' }}</span>
               <button v-if="isOwner" class="btn sm" @click="claim(true)">改由我審</button>
             </template>
             <template v-else>
-              <span class="muted">還沒有人認領。</span>
+              <span class="muted" v-if="!phone">還沒有人認領。</span>
               <button class="btn primary sm" @click="claim(false)">我來審這篇</button>
             </template>
           </div>
 
-          <div>
+          <div v-if="!phone">
             <h4>步驟</h4>
             <ol class="steps">
               <li v-for="(s, i) in steps" :key="i" :class="s.state"><span class="n">{{ s.state==='done' ? '✓' : i+1 }}</span><span>{{ s.label }}</span></li>
             </ol>
           </div>
 
-          <details class="spec" v-if="cur.review_spec" :open="!cur.review.comments.length && !checkedCount">
-            <summary>審稿要求（開始前先看）</summary>
+          <details class="spec" v-if="cur.review_spec" :open="!phone && !cur.review.comments.length && !checkedCount">
+            <summary>審稿要求{{ phone ? '' : '（開始前先看）' }}</summary>
             <template v-for="[h, items] in cur.review_spec" :key="h">
               <h5>{{ h }}</h5>
               <ul><li v-for="t in items" :key="t">{{ t }}</li></ul>
@@ -709,11 +711,11 @@
           </details>
 
           <div>
-            <h4>檢查清單（{{ checkedCount }}/{{ cur.checklist_def.length }}）</h4>
+            <h4 v-if="!phone">檢查清單（{{ checkedCount }}/{{ cur.checklist_def.length }}）</h4>
             <div class="check" v-for="[k, label] in cur.checklist_def" :key="k">
-              <div class="lbl">{{ label }}
-                <div class="hint" v-if="cur.checklist_hint && cur.checklist_hint[k]">{{ cur.checklist_hint[k] }}</div>
-                <div class="by" v-if="cur.review.checklist[k]">{{ cur.review.checklist[k].by }} · {{ fmtAgo(cur.review.checklist[k].at) }}</div>
+              <div class="lbl" @click="hintOpen = hintOpen===k ? '' : k">{{ label }}<span v-if="phone && cur.checklist_hint && cur.checklist_hint[k]" class="hq" aria-label="看說明">?</span>
+                <div class="hint" v-if="cur.checklist_hint && cur.checklist_hint[k] && (!phone || hintOpen===k)">{{ cur.checklist_hint[k] }}</div>
+                <div class="by" v-if="cur.review.checklist[k] && !phone">{{ cur.review.checklist[k].by }} · {{ fmtAgo(cur.review.checklist[k].at) }}</div>
               </div>
               <div class="opts">
                 <button class="ok" :class="{on: chk(k)==='ok'}" @click="setCheck(k, chk(k)==='ok' ? '' : 'ok')">沒問題</button>
@@ -724,8 +726,8 @@
 
           <!-- 審稿者的決定 -->
           <div class="decide" v-if="cur.review.stage!=='approved'">
-            <h4>{{ isOwner ? '初審' : '你的判斷' }}</h4>
-            <textarea v-model="stageNote" ref="noteBox" placeholder="給下一位的話（選填；按需修改時要寫原因，或先在文章上加註解）" style="min-height:54px"></textarea>
+            <h4 v-if="!phone">{{ isOwner ? '初審' : '你的判斷' }}</h4>
+            <textarea v-model="stageNote" ref="noteBox" :placeholder="phone ? '需修改的原因' : '給下一位的話（選填；按需修改時要寫原因，或先在文章上加註解）'" style="min-height:54px"></textarea>
             <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap">
               <button class="btn green" @click="setStage('passed')" :disabled="busy || !canPass">通過</button>
               <button class="btn danger" @click="setStage('changes')" :disabled="busy">需修改</button>
@@ -734,7 +736,7 @@
           </div>
 
           <!-- 擁有者的決定 -->
-          <div class="muted" v-if="isOwner && phone" style="font-size:12px">核准上線、優先與核心的設定請用電腦。</div>
+          <div class="muted" v-if="isOwner && phone" style="font-size:12px">核准請用電腦</div>
           <div class="decide" v-if="isOwner && !phone" style="border-color:var(--gold)">
             <h4>上線（只有你看得到）</h4>
             <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px; font-size:12px">
@@ -759,23 +761,23 @@
               <button class="btn danger" @click="archive" :disabled="busy">淘汰</button>
             </div>
           </div>
-          <div class="muted" style="font-size:12px" v-else-if="cur.review.stage==='passed'">已通過，等網站負責人核准。</div>
+          <div class="muted" style="font-size:12px" v-else-if="cur.review.stage==='passed'">{{ phone ? '等負責人核准' : '已通過，等網站負責人核准。' }}</div>
         </div>
 
         <!-- 註解 -->
         <div class="pane" v-if="stab==='comments'">
           <div class="composer" v-if="draft.open">
             <div class="quote" v-if="draft.quote">「{{ draft.quote }}」</div>
-            <div v-if="draft.quote && !quoteInRaw" class="muted" style="font-size:11px; margin-bottom:6px">這段在原稿裡的格式不同（可能含粗體或註腳），建議文字之後要手動套用。</div>
-            <textarea v-model="draft.text" ref="draftBox" placeholder="寫出哪裡有問題，最好附上建議改法或出處。例如：這裡寫 3 天，[2] 的摘要寫 2 天"></textarea>
-            <textarea v-if="draft.quote" v-model="draft.suggestion" placeholder="建議改成（選填）：直接寫新的句子" style="margin-top:6px; min-height:50px"></textarea>
+            <div v-if="draft.quote && !quoteInRaw && !phone" class="muted" style="font-size:11px; margin-bottom:6px">這段在原稿裡的格式不同（可能含粗體或註腳），建議文字之後要手動套用。</div>
+            <textarea v-model="draft.text" ref="draftBox" :placeholder="phone ? '哪裡有問題' : '寫出哪裡有問題，最好附上建議改法或出處。例如：這裡寫 3 天，[2] 的摘要寫 2 天'"></textarea>
+            <textarea v-if="draft.quote" v-model="draft.suggestion" :placeholder="phone ? '建議改成（選填）' : '建議改成（選填）：直接寫新的句子'" style="margin-top:6px; min-height:50px"></textarea>
             <div style="display:flex; gap:6px; margin-top:6px">
               <button class="btn primary sm" @click="addComment" :disabled="busy || (!draft.text.trim() && !draft.suggestion.trim())">送出註解</button>
               <button class="btn sm" @click="closeDraft">取消</button>
             </div>
           </div>
-          <button v-else class="btn sm" @click="startComment('')">＋ 加一則整篇的註解</button>
-          <div class="muted" style="font-size:12px" v-if="!cur.review.comments.length">還沒有註解。在文章上反白一段文字，就能針對那段加註解。</div>
+          <button v-else class="btn sm" @click="startComment('')">{{ phone ? '＋ 加註解' : '＋ 加一則整篇的註解' }}</button>
+          <div class="muted" style="font-size:12px" v-if="!cur.review.comments.length">{{ phone ? '反白文字也能加註解' : '還沒有註解。在文章上反白一段文字，就能針對那段加註解。' }}</div>
 
           <div class="cmt" v-for="c in openComments" :key="c.id" :class="{on: activeCid===c.id}" :id="'cmt-'+c.id">
             <div class="head"><b>{{ c.who }}</b><span class="muted">{{ fmtAgo(c.at) }}</span></div>
@@ -1201,7 +1203,7 @@
   <div class="modal-bg" v-if="askName && !isHelper">
     <div class="modal">
       <h2>你的名字</h2>
-      <p class="muted" style="margin:0 0 10px">會顯示在你的註解與審稿紀錄上，讓大家知道誰審了哪篇。只存在這台工作檯，不會出現在公開網站或 GitHub。</p>
+      <p class="muted" v-if="!phone" style="margin:0 0 10px">會顯示在你的註解與審稿紀錄上，讓大家知道誰審了哪篇。只存在這台工作檯，不會出現在公開網站或 GitHub。</p>
       <input v-model="nameInput" maxlength="20" placeholder="例如：小美" style="width:100%" @keydown.enter="saveName" ref="nameBox">
       <div style="display:flex; gap:6px; margin-top:12px; justify-content:flex-end">
         <button class="btn" v-if="me && me!=='小幫手'" @click="askName=false">取消</button>
@@ -1214,13 +1216,18 @@
   <div class="modal-bg" v-if="showGuide && !askName && !isHelper" @click.self="closeGuide">
     <div class="modal">
       <h2>{{ isOwner ? '工作檯怎麼用' : '謝謝你幫忙審稿' }}</h2>
-      <ol>
+      <ol v-if="phone">
+        <li>點一篇文章來看，<b>反白</b>有問題的字，加註解。</li>
+        <li>點註腳編號，對照原文摘要。</li>
+        <li>勾完清單，按<b>通過</b>或<b>需修改</b>。</li>
+      </ol>
+      <ol v-else>
         <li>到「文章審核」，點一篇，按<b>「我來審這篇」</b>。</li>
         <li>讀文章。哪裡怪，<b>反白那段字 → 加註解</b>；想改字就寫在「建議改成」。</li>
         <li>「文獻」頁對照每個註腳的原文摘要。</li>
         <li>勾完檢查清單，按<b>「通過」</b>或<b>「需修改」</b>。</li>
       </ol>
-      <p class="muted" style="margin:0 0 12px; font-size:13px">{{ isOwner ? '按「通過」的文章會出現在儀表板的「等你核准」，你按「核准上線」才會公開，再到「建置與發佈」commit、push、部署。' : '你按的「通過」不會直接公開，網站負責人核准後才上線。改壞了也沒關係，每次修改都有紀錄，可以撤銷。' }}</p>
+      <p class="muted" v-if="!phone" style="margin:0 0 12px; font-size:13px">{{ isOwner ? '按「通過」的文章會出現在儀表板的「等你核准」，你按「核准上線」才會公開，再到「建置與發佈」commit、push、部署。' : '你按的「通過」不會直接公開，網站負責人核准後才上線。改壞了也沒關係，每次修改都有紀錄，可以撤銷。' }}</p>
       <div style="display:flex; align-items:center; gap:10px"><span class="muted" style="font-size:12px">審稿程式 {{ ov && ov.version }}・<a href="manual" target="_blank">完整使用手冊</a></span><button class="btn primary" style="margin-left:auto" @click="closeGuide">知道了</button></div>
     </div>
   </div>
@@ -1590,6 +1597,7 @@ createApp({
     const wbTok = wbT ? '&t=' + encodeURIComponent(wbT) : '';
     // 手機版：寬度 700 以下。plist＝顯示文章清單（否則整頁讀文章），sheet＝下方面板開著哪一頁（'' 是關著）
     const phoneMq = window.matchMedia('(max-width: 700px)');
+    const hintOpen = ref('');   // 手機：檢查清單點一下才看說明
     const phone = ref(phoneMq.matches), plist = ref(true), sheet = ref('');
     const onPhoneMq = (e) => { phone.value = e.matches; };
     if (phoneMq.addEventListener) phoneMq.addEventListener('change', onPhoneMq); else phoneMq.addListener(onPhoneMq);
@@ -1706,6 +1714,7 @@ createApp({
       if (!cur.value) return '';
       const left = cur.value.checklist_def.length - checkedCount.value;
       const parts = [];
+      if (phone.value) { if (left) parts.push(`清單還有 ${left} 項`); if (openComments.value.length) parts.push(`${openComments.value.length} 則註解沒處理`); return parts.join('，'); }
       if (left) parts.push(`檢查清單還有 ${left} 項`);
       if (openComments.value.length) parts.push(`還有 ${openComments.value.length} 則註解沒處理（套用、回覆後標成已解決，或改按需修改）`);
       return parts.join('；');
@@ -1765,10 +1774,11 @@ createApp({
       if (!openComments.value.length && !draft.value.open) startComment('');
     }
     async function phonePass() {
+      await reload();   // 另一台可能剛處理完註解，先拿最新的再判斷
       if (!canPass.value) {
         const listLeft = checkedCount.value < cur.value.checklist_def.length;
         sheetOpen(listLeft ? 'review' : 'comments');
-        return say('還不能通過：' + passWhy.value, true);
+        return say(passWhy.value, true);
       }
       if (!confirm('確定這篇「通過」？')) return;
       await setStage('passed'); sheet.value = '';
@@ -1777,7 +1787,7 @@ createApp({
       if (!openComments.value.length && !stageNote.value.trim()) {
         sheetOpen('review');
         nextTick(() => { if (noteBox.value) { noteBox.value.scrollIntoView({ block: 'center' }); noteBox.value.focus(); } });
-        return say('先在下面寫一句需要修改的原因，或在文章上反白加註解');
+        return say('先寫原因，或加註解');
       }
       if (!confirm('確定這篇「需修改」？')) return;
       await setStage('changes'); sheet.value = '';
@@ -1797,6 +1807,50 @@ createApp({
       if (rebuilt) bump.value++;
       else if (frame.value && frame.value.contentDocument) paintHighlights(frame.value.contentDocument);
       loadArts(); loadActivity(); loadOverview();
+    }
+    // ---- 兩台同步：手機、平板、電腦看同一份資料，另一台改了，這邊幾秒內跟上 ----
+    // 只比檔案有沒有變，變了才重抓。正在反白、打字、改到一半的內容都不會被蓋掉
+    let syncLast = null, syncSlug = '', syncBusy = false, syncFails = 0, keepY = 0;
+    function syncHold() {
+      const w = frame.value && frame.value.contentWindow;
+      return busy.value || document.body.classList.contains('is-dragging') || (w && w.getSelection && !(w.getSelection() || { isCollapsed: true }).isCollapsed);
+    }
+    // 先記下起點、再載入內容：載入途中另一台改的東西，下一輪才比得出來
+    async function syncBase() { const s = await api.get('/api/sync?slug='); if (s && s.review) { syncLast = s; syncSlug = ''; } }
+    async function syncNow() {
+      if (syncBusy || document.hidden || !sessionReady || (ov.value && ov.value.helper && ov.value.helper.web)) return;
+      syncBusy = true;
+      try {
+        const slug = cur.value ? cur.value.slug : '';
+        const s = await api.get('/api/sync?slug=' + slug);
+        if (!s || !s.review) { if (++syncFails === 2) say('連線中斷，連上後自動接續', true); return; }
+        if (syncFails >= 2) say('已重新連上');
+        syncFails = 0;
+        const was = syncLast, same = syncSlug === slug;
+        if (!was) { syncLast = s; syncSlug = slug; return; }
+        if (syncHold()) return;   // 這次先不動，下一輪再比
+        const moved = was.review !== s.review || was.arts !== s.arts, page = same && was.page !== s.page, cit = was.cites !== s.cites;
+        if (cur.value && (moved || page || cit)) {
+          const d = await api.get('/api/articles/' + slug);
+          if (d.error) return;   // 沒拿到就不算更新過，下一輪再試
+          if (cur.value && cur.value.slug === slug) {
+            cur.value = d;
+            if (page && view.value === 'read') { keepY = frame.value && frame.value.contentWindow ? frame.value.contentWindow.scrollY : 0; bump.value++; }
+            else nextTick(() => { if (frame.value && frame.value.contentDocument) paintHighlights(frame.value.contentDocument); });
+          }
+        }
+        if (moved) await Promise.all([loadArts(), loadActivity(), loadOverview()]);
+        if (cit && cites.value.length) await syncCites();
+        syncLast = s; syncSlug = slug;
+      } catch (e) { /* 下一輪再試 */ } finally { syncBusy = false; }
+    }
+    // 文獻：只更新沒有改到一半的卡片，不重排、不拿掉，正在看的那筆不會跳走
+    async function syncCites() {
+      const list = await api.get('/api/citations');
+      if (!Array.isArray(list)) return;
+      const by = Object.fromEntries(list.map(c => [c.key, c]));
+      for (const c of cites.value) if (by[c.key] && !citeDirty(c) && c._save !== 'saving') { Object.assign(c, by[c.key]); c._orig = citeSnap(c); }
+      loadOverview();
     }
     function openReview(slug) { go('review'); fq.value = 'all'; open(slug); }
     function openQueue(st) { go('review'); fq.value = { todo: 'mine', claimed: 'mine', changes: 'changes', passed: 'passed', approved: 'approved' }[st] || 'all'; }
@@ -2189,7 +2243,11 @@ createApp({
         .wb-add { position:absolute; z-index:9999; background:#1d1d1f; color:#fff; border:0; border-radius:8px; padding:6px 12px; font:600 13px system-ui, sans-serif; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.25); }
         .wb-tip { position:absolute; background:#1d1d1f; color:#fff; padding:10px 14px; border-radius:8px; font:13px/1.5 system-ui, sans-serif; max-width:300px; z-index:9998; pointer-events:none; opacity:0; transition:opacity .15s; }
         .wb-tip.show { opacity:1; }
-        .wb-tip b { color:#e0b84a; display:block; margin-bottom:4px; }`;
+        .wb-tip b { color:#e0b84a; display:block; margin-bottom:4px; }
+        .wb-tip.phone { position:fixed; max-width:none; max-height:45vh; overflow:auto; font-size:15px; line-height:1.65; }
+        .wb-tip.phone.show { pointer-events:auto; }` + (phone.value ? `
+        sup.fn a { position:relative; }
+        sup.fn a::after { content:''; position:absolute; left:-8px; right:-8px; top:-20px; bottom:-20px; }` : '');
       doc.head.appendChild(style);
       paintHighlights(doc);
 
@@ -2220,27 +2278,36 @@ createApp({
       btn.addEventListener('click', () => { hide(); doc.getSelection().removeAllRanges(); startComment(picked); });
       doc.addEventListener('scroll', hide);
       navShow(true); navPos.set(doc.scrollingElement, 0);
+      if (keepY) { const y = keepY; keepY = 0; doc.defaultView.scrollTo(0, y); navPos.set(doc.scrollingElement, y); }
       doc.addEventListener('scroll', () => navScroll(doc.scrollingElement), { passive: true });
 
       // 註腳：滑過看摘要，點了跳到右欄文獻
       const tip = doc.createElement('div'); tip.className = 'wb-tip'; doc.body.appendChild(tip);
       const map = {}; cur.value.citations.forEach(c => { map[c.key] = c; });
+      // 手機：摘要開著時，點旁邊只收起摘要；文章裡的連結另開分頁，預覽不會跳走
+      doc.addEventListener('click', (ev) => {
+        if (!phone.value || ev.target.closest('.wb-tip, sup.fn a')) return;
+        const a = ev.target.closest('a[href]');
+        if (tip.classList.contains('show')) { tip.classList.remove('show'); if (a) ev.preventDefault(); return; }
+        if (a && !a.getAttribute('href').startsWith('#')) { a.target = '_blank'; a.rel = 'noopener'; }
+      }, true);
       doc.querySelectorAll('sup.fn a[data-cite]').forEach(link => {
         const c = map[link.getAttribute('data-cite')];
         const showTip = () => {
           if (!c) return;
-          tip.innerHTML = `<b>${esc(c.title_zh || c.title || c.key)}</b>${esc(c.abstract_zh ? c.abstract_zh.slice(0, 110) + '…' : '（沒有摘要）')}`;
+          tip.innerHTML = `<b>${esc(c.title_zh || c.title || c.key)}</b>${esc(c.abstract_zh ? (phone.value ? c.abstract_zh : c.abstract_zh.slice(0, 110) + '…') : '（沒有摘要）')}`;
+          if (phone.value) { tip.classList.add('phone', 'show'); tip.style.cssText = 'left:8px;right:8px;bottom:8px;top:auto'; tip.scrollTop = 0; return; }
           const r = link.getBoundingClientRect();
           tip.style.left = Math.max(8, Math.min(r.left, doc.documentElement.clientWidth - 308)) + doc.documentElement.scrollLeft + 'px';
           tip.style.top = (r.bottom + doc.documentElement.scrollTop + 8) + 'px';
           tip.classList.add('show');
         };
         link.addEventListener('mouseenter', showTip);
-        link.addEventListener('mouseleave', () => tip.classList.remove('show'));
+        link.addEventListener('mouseleave', () => { if (!phone.value) tip.classList.remove('show'); });
         link.addEventListener('click', (ev) => {
           ev.preventDefault();
-          // 手機沒有文獻分頁：點註腳就在原地顯示文獻名稱和摘要開頭，幾秒後收起
-          if (phone.value) { showTip(); clearTimeout(link._tipT); link._tipT = setTimeout(() => tip.classList.remove('show'), 5000); return; }
+          // 手機沒有文獻分頁：點註腳就在下方顯示完整摘要，點別的地方收起
+          if (phone.value) { showTip(); return; }
           stab.value = 'cites'; showSide();
           // 篩選把這筆藏起來的話，切回全部才找得到
           if (!shownCites.value.some(c => c.key === link.getAttribute('data-cite'))) citeF.value = 'all';
@@ -2862,6 +2929,7 @@ createApp({
     watch(askName, (v) => { if (v) nextTick(() => nameBox.value && nameBox.value.focus()); });
 
     onMounted(async () => {
+      await syncBase();
       await loadOverview();
       if (isHelper.value) {
         // 小幫手電腦上：名字存在審稿程式裡；第一次（或還沒有審稿包）先看歡迎畫面
@@ -2888,6 +2956,8 @@ createApp({
       else if (last && last.tab !== 'dash') say('接著上次的進度：' + labelOf(last));
       else if (isHelper.value && hp.value.focus.length && !welcome.value) open(hp.value.focus[0]);
       sessionReady = true;
+      setInterval(syncNow, 4000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
       document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 's' && view.value === 'edit') { e.preventDefault(); if (rawContent.value !== rawOrig.value && !busy.value) saveEdit(); return; }
         if (view.value === 'edit') return;
@@ -2906,7 +2976,7 @@ createApp({
 
     return {
       ov, arts, cur, bump, activity, isOwner, me, tabs, tab, view, stab, rawContent, rawOrig, editErr, fq, fc, fs, stageNote, draft, draftBox, frame, nameBox, noteBox,
-      phone, plist, sheet, sheetOpen, phoneComment, phonePass, phoneChanges, wbTok, tablet, tport, tlist, tside, hdr,
+      phone, hintOpen, plist, sheet, sheetOpen, phoneComment, phonePass, phoneChanges, wbTok, tablet, tport, tlist, tside, hdr,
       activeCid, replyTo, replyText, askName, nameInput, showGuide, dep, depOut, cites, cs, cq, onlyCited, onlyPub, copied, webUrl, copyCite, citeApprove, citeOpen, openCite, foldCites, foldAbs, out, git, msg, busy, toast, toastErr,
       pct, fmtTime, fmtAgo, fmtCtx, citeLabel, titleOf, diffLines, categories, queues, filtered, openComments, resolvedComments, chk, checkedCount, canPass, passWhy, steps, quoteInRaw,
       citesFiltered: computed(() => {

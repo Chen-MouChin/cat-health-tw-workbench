@@ -100,7 +100,7 @@ HELPER_DIR = ROOT / "build" / "helper"   # 產生的審稿包與 exe（build/ �
 OWNER_NAME = "Chen-MouChin"
 # 審稿程式的版本。改了小幫手看得到的功能就加一版，並同步更新 workbench/helper/使用手冊.txt 的版本與更新紀錄
 # （test_workbench.py 會檢查兩邊一致）
-VERSION = "1.10"
+VERSION = "1.11"
 # 開始審稿.exe 外殼的版本（helper_main.py 的 LAUNCHER 設進環境變數）；外殼太舊、跑不動審稿包附的新程式時，
 # 會改跑 exe 內建的舊程式，並在畫面上請小幫手跟負責人要完整版審稿包
 LAUNCHER = os.environ.get("WB_LAUNCHER", "")
@@ -822,6 +822,25 @@ def all_slugs() -> dict[str, Path]:
         fm, _, _ = parse_fm(p.read_text(encoding="utf-8"))
         out[fm.get("slug") or p.stem] = p
     return out
+
+
+def sync_state(slug: str = "") -> dict:
+    """另一台裝置（手機、平板、另一個視窗）有沒有改過東西。只看檔案的修改時間（預覽頁只讀這一篇），畫面每幾秒問一次也不花力氣。
+    review：審稿紀錄與優先順序；arts：文章原稿；cites：文獻庫；page：這篇文章的預覽頁（重建完才會變）。"""
+    def sig(paths) -> str:
+        h = hashlib.sha256()
+        for p in sorted(paths):
+            try:
+                st = p.stat()
+            except OSError:
+                continue
+            h.update(f"{p.name}|{st.st_mtime_ns}|{st.st_size};".encode("utf-8"))
+        return h.hexdigest()[:12]
+    page = [d / f"{slug}.html" for d in (FRONTEND / "articles", ROOT / "build" / "drafts" / "articles")] if slug else []
+    return {"review": sig([p for p in STORE.dir.glob("*.json") if not p.name.startswith("_")] + [PRIORITY_FILE]),
+            "arts": sig(article_files()), "cites": sig([CITATIONS]),
+            # 每次重建所有頁面的時間都會變，預覽頁改看內容，沒改到這篇就不重新載入
+            "page": next((hashlib.sha256(p.read_bytes()).hexdigest()[:12] for p in page if p.is_file()), "")}
 
 
 def citation_uses() -> dict[str, list[dict]]:
@@ -1678,6 +1697,9 @@ class Handler(SimpleHTTPRequestHandler):
                                               "older_pack": HELPER_STATE.get("older_pack", "")} if HELPER else None})
             if path.startswith("/api/helper/"):
                 return self._helper_get(path)
+            if path == "/api/sync":
+                s = qs.get("slug", [""])[0]
+                return self._json(sync_state(s if re.fullmatch(r"[A-Za-z0-9\-]+", s) else ""))
             if path == "/api/session":
                 if self.role != "owner":
                     return self._json({})
