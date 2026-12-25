@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="shim.js?v=1283ca1fea"></script>
+<script src="shim.js?v=e3c7a962a8"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>貓健康站 工作檯</title>
@@ -99,7 +99,7 @@
   details summary { cursor:pointer; color:var(--muted); font-size:12px; }
   kbd { font-family:var(--mono); font-size:12px; background:#f0ece4; padding:0 5px; border-radius:4px; }
   pre.out { font-family:var(--mono); line-height:1.6; background:#1d1d1f; color:#e8e4db; padding:12px; border-radius:8px; font-size:12px; max-height:360px; overflow:auto; white-space:pre-wrap; }
-  .toast { position:fixed; bottom:16px; right:16px; background:var(--text); color:#fff; padding:10px 14px; border-radius:10px; font-size:13px; z-index:60; max-width:420px; }
+  .toast { cursor:pointer; position:fixed; bottom:16px; right:16px; background:var(--text); color:#fff; padding:10px 14px; border-radius:10px; font-size:13px; z-index:60; max-width:420px; }
   .toast.err { background:var(--red); }
   /* 文獻卡：按鈕狀態、核對結果 */
   .spin { display:inline-block; width:11px; height:11px; margin-right:6px; vertical-align:-1px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .7s linear infinite; }
@@ -388,7 +388,8 @@
   body.phone .check { align-items:center; }
   body.phone .check .opts button { padding:6px 12px; min-height:40px; font-size:14px; }
   body.phone .pane textarea { font-size:16px; }
-  body.phone .toast { left:12px; right:12px; bottom:88px; max-width:none; }
+  /* 手機的提示貼在站名列上，不蓋清單、文章和底部按鈕（261225 負責人） */
+  body.phone .toast { top:calc(5px + env(safe-area-inset-top)); bottom:auto; left:50%; right:auto; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 24px); padding:5px 12px; line-height:1.4; }
 
   /* 平板版（寬度 701～1199，body.tablet，2026-10-30 iPad 實測後加）：頁首一列不換行、不透明，審稿區剛好填滿螢幕不讓整頁捲動。
      橫向（1000 以上）：清單｜文章｜側欄，清單可以收起來；直向：文章佔滿，清單從左邊、側欄從右邊拉出來 */
@@ -1494,7 +1495,7 @@
     </div>
   </div>
 
-  <div class="toast" :class="{err: toastErr}" v-if="toast">{{ toast }}</div>
+  <div class="toast" :class="{err: toastErr}" v-if="toast" role="status" title="點一下收掉" @click="toast = ''">{{ toast }}</div>
 </div>
 
 <script>
@@ -2998,7 +2999,7 @@ createApp({
       go(tab.value);
       if (hashSlug && tab.value === 'review') { fq.value = 'all'; open(hashSlug); }
       else if (last && last.tab === 'review' && last.slug) { await open(last.slug); say('接著上次的進度：' + labelOf(last)); }
-      else if (last && last.tab !== 'dash') say('接著上次的進度：' + labelOf(last));
+      else if (last) { /* 只回到分頁：畫面看得到，不另外提示 */ }
       else if (isHelper.value && hp.value.focus.length && !welcome.value) open(hp.value.focus[0]);
       sessionReady = true;
       setInterval(syncNow, 4000);
