@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="shim.js?v=e3c7a962a8"></script>
+<script src="shim.js?v=3376c4a2e5"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>貓健康站 工作檯</title>
@@ -846,6 +846,7 @@
             <button v-if="c.found && c.abstract_zh" class="btn sm" style="margin-top:4px" @click="copyCite(c, 'abs')">{{ copied === c.key + 'abs' ? '已複製 ✓' : '複製摘要' }}</button>
             <div v-if="c.found && c.url" style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
               <a :href="webUrl(c.url)" target="_blank" rel="noopener" class="btn sm open-src">開啟原文 ↗</a>
+              <button class="btn sm" @click="copyCite(c, 'url')" title="複製這筆文獻的原文網址">{{ copied === c.key + 'url' ? '已複製 ✓' : '複製網址' }}</button>
               <label style="font-size:12px; cursor:pointer"><input type="checkbox" :checked="c.url_verified" @change="citeSet(c.key, {url_verified: $event.target.checked})"> 我開過原文，網址有效</label>
             </div>
             <div v-if="c.found" style="margin-top:8px; display:flex; gap:6px">
@@ -953,6 +954,7 @@
           <span v-if="c.triage" class="pill grade" :class="'g-'+c.triage.grade" :title="GRADE_TIP[c.triage.grade]">{{ c.triage.grade }} {{ GRADE_NAME[c.triage.grade] }}</span>
           <span class="muted" style="font-size:12px">{{ c.source }} · {{ c.year }} · 被 {{ c.uses.length }} 篇引用<template v-if="c.uses.some(u => u.public)">（公開 {{ c.uses.filter(u => u.public).length }}）</template></span>
           <a v-if="c.url" :href="webUrl(c.url)" target="_blank" rel="noopener" class="btn sm open-src">原文 ↗</a>
+          <button v-if="c.url" class="btn sm" @click="copyCite(c, 'url')" title="複製這筆文獻的原文網址">{{ copied === c.key + 'url' ? '已複製 ✓' : '複製網址' }}</button>
           <a v-if="c.pdf_url" :href="webUrl(c.pdf_url)" target="_blank" rel="noopener" class="btn sm open-src">PDF ↗</a>
           <label style="font-size:12px"><input type="checkbox" v-model="c.url_verified"> 網址已驗證</label>
           <span style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center">
@@ -2417,7 +2419,7 @@ createApp({
     }
     async function copyCite(c, what) {
       const uses = (c.uses || []).map(u => `【${u.title}】\n` + u.sentences.map(s => '- ' + s).join('\n')).join('\n');
-      const t = what === 'abs' ? c.abstract_zh : [c.key, c.title_zh, c.title, [c.authors, c.year].filter(Boolean).join('，'), c.url, '', '摘要：', c.abstract_zh, uses && '\n文章裡引用它的句子：\n' + uses].filter(x => x || x === '').join('\n');
+      const t = what === 'url' ? webUrl(c.url) : what === 'abs' ? c.abstract_zh : [c.key, c.title_zh, c.title, [c.authors, c.year].filter(Boolean).join('，'), c.url, '', '摘要：', c.abstract_zh, uses && '\n文章裡引用它的句子：\n' + uses].filter(x => x || x === '').join('\n');
       if (!await copyText(t)) return say('沒辦法自動複製，請手動選取', true);
       const id = c.key + what; copied.value = id; setTimeout(() => { if (copied.value === id) copied.value = ''; }, 2000);
     }
