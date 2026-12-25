@@ -100,11 +100,43 @@ HELPER_DIR = ROOT / "build" / "helper"   # 產生的審稿包與 exe（build/ �
 OWNER_NAME = "Chen-MouChin"
 # 審稿程式的版本。改了小幫手看得到的功能就加一版，並同步更新 workbench/helper/使用手冊.txt 的版本與更新紀錄
 # （test_workbench.py 會檢查兩邊一致）
-VERSION = "1.11"
+VERSION = "1.12"
 # 開始審稿.exe 外殼的版本（helper_main.py 的 LAUNCHER 設進環境變數）；外殼太舊、跑不動審稿包附的新程式時，
 # 會改跑 exe 內建的舊程式，並在畫面上請小幫手跟負責人要完整版審稿包
 LAUNCHER = os.environ.get("WB_LAUNCHER", "")
 APP_FALLBACK = os.environ.get("WB_APP_FALLBACK", "")   # 審稿包附的程式載不起來的原因（有值就是改跑內建的）
+
+
+def aligned_rows(key: str) -> list:
+    """中文摘要每一句在原文最像的段落（scripts/verify_llm/align_sentences.py 事先算好，放 build/align/，沒有就空的）。
+    摘要改過的句子對不上舊結果，直接不列，免得拿舊句子的對照來看。"""
+    f = ROOT / "build" / "align" / f"{key}.json"
+    try:
+        rows = json.loads(f.read_text(encoding="utf-8"))["rows"]
+        cits = json.loads((ROOT / "content/references/citations.json").read_text(encoding="utf-8"))
+        now = cits[key]["abstract_zh"]
+        return [r for r in rows if r["zh"] in now]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def paper_page(key: str, page: int) -> bytes:
+    """負責人下載的 PDF 其中一頁，轉成圖給「逐句對照」看圖表。檔名只收文獻 key，不接路徑。"""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_\-.]*", key):
+        raise ValueError("文獻代號不對")
+    f = ROOT / "research" / "papers" / f"{key}.pdf"
+    if not f.is_file():
+        raise FileNotFoundError("這台電腦沒有這篇的 PDF")
+    try:
+        import pymupdf
+    except ImportError:
+        raise ValueError("要先裝 PyMuPDF 才能看頁面：pip install pymupdf") from None
+    with pymupdf.open(f) as doc:
+        if not 1 <= page <= len(doc):
+            raise ValueError("沒有這一頁")
+        return doc[page - 1].get_pixmap(dpi=130).tobytes("png")
+
+
 WEB = sys.platform == "emscripten"                     # 平板版（瀏覽器裡的 Pyodide）
 FOOTNOTE_RE = re.compile(r"\[\^([A-Za-z0-9][A-Za-z0-9_\-\.]*)\]")
 PY = sys.executable
@@ -651,6 +683,7 @@ def overview() -> dict:
         k for k, v in cit.items()
         if k != "_meta" and v.get("status") != "approved" and set(v.get("cited_by") or []) & pub_slugs
     )
+    used = citation_uses()
     title_h1 = sum(1 for a in arts if a["title_h1_mismatch"])
     stages = {}
     for a in arts:
@@ -672,6 +705,8 @@ def overview() -> dict:
         "blockers": blockers,
         "review": {"stages": stages, "waiting": waiting, "labels": reviews.STAGES},
         "citations": {"total": len(items), "by_status": st,
+                      "waiting": sum(1 for k, v in cit.items() if k != "_meta" and v.get("status") == "pending_review"
+                                     and (v.get("cited_by") or k in used)),
                       "title_zh": sum(1 for v in items if v.get("title_zh")),
                       "abstract_zh": sum(1 for v in items if v.get("abstract_zh")),
                       "url_verified": sum(1 for v in items if v.get("url_verified")),
@@ -1697,6 +1732,21 @@ class Handler(SimpleHTTPRequestHandler):
                                               "older_pack": HELPER_STATE.get("older_pack", "")} if HELPER else None})
             if path.startswith("/api/helper/"):
                 return self._helper_get(path)
+            if path == "/api/paper-page":
+                # 全文 PDF 有版權，只給負責人在這台電腦看
+                if self.role != "owner" or not self._is_local():
+                    return self._json({"error": "原文頁面只在負責人的電腦上看得到"}, 403)
+                n = qs.get("page", [""])[0]
+                try:
+                    data = paper_page(qs.get("key", [""])[0], int(n) if n.isdigit() else 0)
+                except (ValueError, FileNotFoundError) as e:
+                    return self._json({"error": str(e)}, 404)
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if path == "/api/sync":
                 s = qs.get("slug", [""])[0]
                 return self._json(sync_state(s if re.fullmatch(r"[A-Za-z0-9\-]+", s) else ""))
@@ -2008,6 +2058,7 @@ class Handler(SimpleHTTPRequestHandler):
                     res = json.loads(r["stdout"].strip().splitlines()[-1])
                 except (ValueError, IndexError):
                     return self._json({"error": "verify_citation 沒有正常結束：" + (r["stderr"] or r["stdout"])[-600:]})
+                res["align"] = aligned_rows(m.group(1))
                 return self._json({"ok": True, "result": res})
             if path == "/api/build":
                 return self._json(build_site())

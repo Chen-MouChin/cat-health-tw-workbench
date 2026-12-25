@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="shim.js?v=cc80d994cb"></script>
+<script src="shim.js?v=1283ca1fea"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>貓健康站 工作檯</title>
@@ -14,7 +14,7 @@
 <!-- jsQR 1.4.0（Apache-2.0，vendor/jsQR-LICENSE.txt），用相機讀 QR code：電腦和平板不在同一個網路時互傳進度 -->
 <script src="vendor/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx"></script>
 <style>
-  :root { --bg:#f9f6f0; --card:#fff; --text:#1d1d1f; --muted:#6e6e73; --faint:#a1a1a6; --border:#e8e4db; --gold:#b8860b; --green:#3b6a50; --green-bg:#e8f3ea; --red:#b04a3a; --amber:#8a7340; --amber-bg:#f5f0e8; --blue:#2d4a8a; --blue-bg:#e9eef8; --hl:#fff1b8; }
+  :root { --bg:#f9f6f0; --card:#fff; --text:#1d1d1f; --muted:#6e6e73; --faint:#6f6b62; --border:#e8e4db; --gold:#b8860b; --gold-ink:#86620a; --mono:Consolas, ui-monospace, "Noto Sans TC", "Microsoft JhengHei", monospace; --green:#3b6a50; --green-bg:#e8f3ea; --red:#a03f30; --amber:#725e30; --amber-bg:#f5f0e8; --blue:#2d4a8a; --blue-bg:#e9eef8; --hl:#fff1b8; }
   * { box-sizing:border-box; }
   [v-cloak] { display:none; }
   body { margin:0; font-family: system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
@@ -24,7 +24,7 @@
   nav.tabs { display:flex; gap:4px; margin-left:8px; flex-wrap:wrap; }
   nav.tabs button { border:1px solid transparent; background:transparent; padding:6px 12px; border-radius:14px; cursor:pointer; font:inherit; color:var(--text); }
   nav.tabs button.on { background:var(--text); color:#fff; }
-  nav.tabs .badge { display:inline-block; min-width:18px; padding:0 5px; margin-left:4px; border-radius:9px; background:var(--gold); color:#fff; font-size:11px; line-height:18px; }
+  nav.tabs .badge { display:inline-block; min-width:18px; padding:0 5px; margin-left:4px; border-radius:9px; background:var(--gold-ink); color:#fff; font-size:12px; line-height:18px; }
   .right { margin-left:auto; display:flex; gap:10px; align-items:center; color:var(--muted); font-size:12px; }
   .me { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:12px; background:#f3efe6; color:var(--text); }
   main { padding:16px; }
@@ -36,7 +36,7 @@
   .bar { height:6px; background:#ece8df; border-radius:3px; overflow:hidden; margin-top:8px; }
   .bar i { display:block; height:100%; background:var(--green); }
   .bar i.warn { background:var(--gold); }
-  .pill { display:inline-block; font-size:11px; padding:1px 8px; border-radius:9px; border:1px solid transparent; white-space:nowrap; }
+  .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:9px; border:1px solid transparent; white-space:nowrap; }
   .st-todo { background:#f1efe9; color:#555; border-color:#ddd8cc; }
   .st-claimed { background:var(--blue-bg); color:var(--blue); border-color:#b9c8ea; }
   .st-changes { background:#f6e3df; color:var(--red); border-color:#e4bdb4; }
@@ -51,8 +51,8 @@
   .triage { margin-top:8px; font-size:13px; border-left:3px solid var(--border, #ddd); padding-left:10px; }
   .triage ul { margin:4px 0; padding-left:18px; } .tri-todo { color:#8f2a21; } .triage summary { cursor:pointer; color:var(--muted, #666); }
   .s-rejected { background:#f6e3df; color:var(--red); }
-  .tag-core { font-size:10px; color:var(--gold); border:1px solid var(--gold); border-radius:6px; padding:0 4px; }
-  .tag-lv { font-size:10px; font-weight:700; border-radius:6px; padding:0 5px; border:1px solid; }
+  .tag-core { font-size:12px; color:var(--gold-ink); border:1px solid var(--gold); border-radius:6px; padding:0 4px; }
+  .tag-lv { font-size:12px; font-weight:700; border-radius:6px; padding:0 5px; border:1px solid; }
   .tag-lv.lv-A { color:#fff; background:var(--green); border-color:var(--green); }
   .tag-lv.lv-B { color:var(--green); border-color:var(--green); }
   .tag-lv.lv-C { color:var(--muted); border-color:var(--border); }
@@ -65,10 +65,10 @@
   .rt-seg button { font:inherit; font-size:12px; border:1px solid var(--border); background:#fff; border-radius:8px; padding:4px 8px; cursor:pointer; }
   .rt-seg button.on { background:var(--green); border-color:var(--green); color:#fff; }
   .rt-total { margin-top:10px; padding:10px 12px; border-radius:10px; background:#f3efe6; font-size:14px; }
-  .tag-prio { font-size:10px; color:#fff; background:var(--green); border-radius:6px; padding:1px 5px; }
-  .star { font:inherit; font-size:17px; line-height:1; width:24px; height:24px; margin:-4px 2px -4px -6px; padding:0; border:0; border-radius:6px; background:none; color:#c9c2b4; cursor:pointer; vertical-align:-2px; }
-  .star:hover { background:#efe9dc; color:var(--gold); }
-  .star.on { color:var(--gold); }
+  .tag-prio { font-size:12px; color:#fff; background:var(--green); border-radius:6px; padding:1px 5px; }
+  .star { font:inherit; font-size:17px; line-height:1; width:24px; height:24px; margin:-4px 2px -4px -6px; padding:0; border:0; border-radius:6px; background:none; color:#918a7c; cursor:pointer; vertical-align:-2px; }
+  .star:hover { background:#efe9dc; color:var(--gold-ink); }
+  .star.on { color:var(--gold-ink); }
   .drag { display:inline-block; width:22px; margin:-4px 2px -4px -6px; padding:4px 0; text-align:center; color:var(--muted); font-size:16px; line-height:1; cursor:grab; touch-action:none; user-select:none; border-radius:6px; }
   .drag:hover { background:#efe9dc; color:var(--text); }
   .list-item.dragging { opacity:.75; background:#e8f3ea; box-shadow:inset 3px 0 0 var(--green); }
@@ -86,8 +86,8 @@
   .lan-qr { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
   .lan-qr .qr { width:200px; height:200px; background:#fff; padding:8px; border:1px solid var(--line, #ddd); border-radius:8px; }
   .lan-qr .qr svg { width:100%; height:100%; display:block; }
-  .lan-url { font-family:ui-monospace,monospace; font-size:14px; word-break:break-all; background:#f6f4ef; padding:8px 10px; border-radius:6px; user-select:all; }
-  button.btn.gold { background:var(--gold); color:#fff; border-color:var(--gold); }
+  .lan-url { font-family:var(--mono); font-size:14px; word-break:break-all; background:#f6f4ef; padding:8px 10px; border-radius:6px; user-select:all; }
+  button.btn.gold { background:var(--gold-ink); color:#fff; border-color:var(--gold-ink); }
   button.btn.danger { color:var(--red); }
   button.btn.sm, a.btn.sm { padding:2px 8px; font-size:12px; }
   button.btn:disabled { opacity:.45; cursor:default; }
@@ -95,10 +95,10 @@
   textarea { width:100%; min-height:70px; resize:vertical; }
   .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
   .muted { color:var(--muted); }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:start; }
   details summary { cursor:pointer; color:var(--muted); font-size:12px; }
-  kbd { font-family:ui-monospace, monospace; font-size:11px; background:#f0ece4; padding:0 5px; border-radius:4px; }
-  pre.out { background:#1d1d1f; color:#e8e4db; padding:12px; border-radius:8px; font-size:12px; max-height:360px; overflow:auto; white-space:pre-wrap; }
+  kbd { font-family:var(--mono); font-size:12px; background:#f0ece4; padding:0 5px; border-radius:4px; }
+  pre.out { font-family:var(--mono); line-height:1.6; background:#1d1d1f; color:#e8e4db; padding:12px; border-radius:8px; font-size:12px; max-height:360px; overflow:auto; white-space:pre-wrap; }
   .toast { position:fixed; bottom:16px; right:16px; background:var(--text); color:#fff; padding:10px 14px; border-radius:10px; font-size:13px; z-index:60; max-width:420px; }
   .toast.err { background:var(--red); }
   /* 文獻卡：按鈕狀態、核對結果 */
@@ -124,9 +124,19 @@
   .vres .vsrc { font-size:12px; color:var(--muted); word-break:break-all; }
   .vres ul { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:8px; }
   .vres li { display:grid; grid-template-columns:auto 1fr; gap:4px 8px; }
-  .vres .lv { font-size:11px; padding:1px 7px; border-radius:9px; white-space:nowrap; align-self:start; }
+  .vres .lv { font-size:12px; padding:1px 7px; border-radius:9px; white-space:nowrap; align-self:start; }
   .vres .lv-found { background:var(--green-bg); color:var(--green); }
   .vres .lv-number_only { background:var(--amber-bg); color:var(--amber); }
+  .aln { margin-top:12px; border-top:1px solid var(--border); padding-top:8px; }
+  .aln > summary { cursor:pointer; font-weight:600; font-size:13px; padding:4px 0; }
+  .aln-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:14px; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; line-height:1.65; }
+  .aln-src { color:var(--muted); overflow-wrap:anywhere; }
+  .aln-at { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; font-size:12px; }
+  .aln-page { display:block; width:100%; margin-top:8px; border:1px solid var(--border); border-radius:6px; }
+  .aln-src summary { cursor:pointer; font-size:12px; padding:4px 0; }
+  @media (max-width:760px) { .aln-row { grid-template-columns:1fr; gap:4px; } }
+  .vres .ctx-more { grid-column:2; min-width:0; }
+  .vres .ctx-more summary { font-size:12px; color:var(--muted); cursor:pointer; padding:4px 0; }
   .vres .lv-not_found { background:#f6e3df; color:var(--red); }
   .vres .ctx { grid-column:2; font-size:12px; color:var(--muted); line-height:1.6; }
   .vres .ctx mark { background:var(--hl); color:var(--text); padding:0 2px; border-radius:3px; font-weight:600; }
@@ -141,7 +151,7 @@
   .list-item:hover { background:#faf7f1; }
   .list-item.sel { background:#f3efe6; box-shadow:inset 3px 0 0 var(--gold); }
   .list-item .t { font-size:13px; line-height:1.4; }
-  .list-item .m { font-size:11px; color:var(--muted); display:flex; gap:6px; margin-top:4px; flex-wrap:wrap; align-items:center; }
+  .list-item .m { font-size:12px; color:var(--muted); display:flex; gap:6px; margin-top:4px; flex-wrap:wrap; align-items:center; }
   .center { display:flex; flex-direction:column; }
   .seg { display:flex; gap:4px; align-items:center; padding:8px 12px; border-bottom:1px solid #eee; flex-wrap:wrap; }
   .seg button { font:inherit; font-size:13px; border:1px solid var(--border); background:#fff; border-radius:8px; padding:4px 10px; cursor:pointer; }
@@ -149,7 +159,7 @@
   .seg .hint { margin-left:auto; font-size:12px; color:var(--muted); }
   .center iframe { flex:1; width:100%; border:0; background:#fff; min-height:0; }
   .editor { flex:1; display:flex; flex-direction:column; min-height:0; }
-  .editor .rawta { flex:1; border:0; border-radius:0; padding:16px; font-family:ui-monospace, monospace; font-size:14px; line-height:1.6; background:#fafafa; resize:none; min-height:0; }
+  .editor .rawta { flex:1; border:0; border-radius:0; padding:16px; font-family:var(--mono); font-size:14px; line-height:1.6; background:#fafafa; resize:none; min-height:0; }
   /* 段落編輯：像 Jupyter 的 cell，一段一格，點了才變原始碼 */
   .ebar { display:flex; gap:8px; align-items:center; padding:6px 12px; border-bottom:1px solid #eee; flex-wrap:wrap; font-size:12px; }
   .ebar select { font-size:12px; padding:3px 6px; }
@@ -169,11 +179,11 @@
   .cell.drop-after { box-shadow:0 3px 0 var(--gold); }
   .selbar { display:inline-flex; gap:4px; align-items:center; padding:2px 8px; border-radius:8px; background:var(--blue-bg); color:var(--blue); font-weight:600; }
   .cell.editing { border-color:var(--gold); box-shadow:inset 3px 0 0 var(--gold), 0 2px 10px rgba(0,0,0,.06); }
-  .cell .gut .dm { display:block; margin-top:3px; color:var(--gold); font-weight:600; }
-  .cell .gut { padding:9px 0 6px 10px; font-size:11px; color:var(--faint); user-select:none; line-height:1.3; }
+  .cell .gut .dm { display:block; margin-top:3px; color:var(--gold-ink); font-weight:600; }
+  .cell .gut { padding:9px 0 6px 10px; font-size:12px; color:var(--faint); user-select:none; line-height:1.3; }
   .cell .gut .cc { display:block; margin-top:3px; color:var(--amber); }
   .cell .cbody { padding:7px 14px 7px 4px; min-width:0; }
-  .cell textarea { display:block; width:100%; border:0; padding:2px 0; background:transparent; font-family:ui-monospace, monospace; font-size:13.5px; line-height:1.65; resize:none; overflow:hidden; min-height:0; outline:none; }
+  .cell textarea { display:block; width:100%; border:0; padding:2px 0; background:transparent; font-family:var(--mono); font-size:13.5px; line-height:1.65; resize:none; overflow:hidden; min-height:0; outline:none; }
   .rend { font-size:15px; line-height:1.75; color:var(--text); word-break:break-word; }
   .rend .p + .p { margin-top:2px; }
   .rend .h { font-weight:700; line-height:1.4; }
@@ -181,31 +191,31 @@
   .rend .li { display:flex; gap:6px; } .rend .li .mk { flex:none; color:var(--muted); min-width:1em; }
   .rend .bq { border-left:3px solid var(--border); padding-left:10px; color:#555; }
   .rend .fndef { font-size:13px; color:#555; }
-  .rend sup.fn { font-size:10.5px; font-family:ui-monospace, monospace; background:#efe9da; color:#6b5a2b; padding:0 4px; border-radius:4px; margin:0 1px; vertical-align:super; line-height:1; }
-  .rend code { font-family:ui-monospace, monospace; font-size:13px; background:#f0ece4; padding:0 4px; border-radius:4px; }
+  .rend sup.fn { font-size:10.5px; font-family:var(--mono); background:#efe9da; color:#6b5a2b; padding:0 4px; border-radius:4px; margin:0 1px; vertical-align:super; line-height:1; }
+  .rend code { font-family:var(--mono); font-size:13px; background:#f0ece4; padding:0 4px; border-radius:4px; }
   .rend u { text-decoration-color:var(--primary, #3d5a40); text-underline-offset:3px; }
   .rend table { border-collapse:collapse; font-size:13px; margin:2px 0; }
   .rend td { border:1px solid var(--border); padding:3px 8px; vertical-align:top; }
   .rend tr:first-child td { background:#f6f4ee; font-weight:600; }
-  .rend pre { margin:0; white-space:pre-wrap; font-family:ui-monospace, monospace; font-size:12px; line-height:1.55; }
+  .rend pre { margin:0; white-space:pre-wrap; font-family:var(--mono); font-size:12px; line-height:1.55; }
   .rend .note { font-size:12px; color:var(--faint); font-style:italic; white-space:pre-wrap; }
   .cell.k-fm .rend pre { color:var(--muted); max-height:7.8em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 70%, transparent); mask-image:linear-gradient(#000 70%, transparent); }
   .cell.k-h1, .cell.k-h2 { margin-top:18px; }
-  .cell.k-h1 .gut, .cell.k-h2 .gut { color:var(--gold); font-weight:600; }
+  .cell.k-h1 .gut, .cell.k-h2 .gut { color:var(--gold-ink); font-weight:600; }
   .cell .tools { position:absolute; top:-11px; right:12px; box-shadow:0 1px 4px rgba(0,0,0,.08); display:none; gap:2px; background:#fff; border:1px solid var(--border); border-radius:7px; padding:1px; z-index:3; }
   .cell:hover .tools, .cell.sel .tools, .cell.editing .tools { display:flex; }
-  .cell .tools button { font:inherit; font-size:11px; border:0; background:transparent; padding:2px 6px; border-radius:5px; cursor:pointer; color:var(--muted); }
+  .cell .tools button { font:inherit; font-size:12px; border:0; background:transparent; padding:2px 6px; border-radius:5px; cursor:pointer; color:var(--muted); }
   .cell .tools button:hover:not(:disabled) { background:#f0ece4; color:var(--text); }
   .cell .tools button:disabled { opacity:.35; cursor:default; }
   .addrow { height:10px; position:relative; margin:-2px 0 2px; }
-  .addrow button { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font:inherit; font-size:11px; border:1px solid var(--border); background:#fff; border-radius:10px; padding:0 10px; cursor:pointer; color:var(--muted); z-index:2; }
+  .addrow button { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font:inherit; font-size:12px; border:1px solid var(--border); background:#fff; border-radius:10px; padding:0 10px; cursor:pointer; color:var(--muted); z-index:2; }
   .addrow:hover button { display:block; }
   .editor .bar2 { display:flex; gap:8px; padding:8px 12px; border-top:1px solid #eee; align-items:center; flex-wrap:wrap; }
   .history { padding:12px 16px; overflow:auto; }
   .ev { border-bottom:1px solid #f0ece4; padding:8px 0; font-size:13px; }
   .ev .who { font-weight:600; }
   .ev .at { color:var(--muted); font-size:12px; margin-left:6px; }
-  .diff { margin-top:6px; font-family:ui-monospace, monospace; font-size:12px; line-height:1.5; background:#fbfaf7; border:1px solid var(--border); border-radius:6px; padding:6px 0; overflow:auto; max-height:360px; }
+  .diff { margin-top:6px; font-family:var(--mono); font-size:12px; line-height:1.5; background:#fbfaf7; border:1px solid var(--border); border-radius:6px; padding:6px 0; overflow:auto; max-height:360px; }
   .diff div { padding:0 10px; white-space:pre-wrap; word-break:break-all; }
   .diff .add { background:#e6f4ea; color:#1f5130; }
   .diff .del { background:#fbe9e6; color:#7a2a1e; }
@@ -267,18 +277,18 @@
   .pane h4 { margin:0 0 6px; font-size:12px; color:var(--muted); font-weight:500; }
   .steps { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
   .steps li { display:flex; gap:8px; align-items:flex-start; color:var(--muted); }
-  .steps li .n { flex:none; width:20px; height:20px; border-radius:50%; border:1px solid var(--border); display:inline-flex; align-items:center; justify-content:center; font-size:11px; background:#fff; }
+  .steps li .n { flex:none; width:20px; height:20px; border-radius:50%; border:1px solid var(--border); display:inline-flex; align-items:center; justify-content:center; font-size:12px; background:#fff; }
   .steps li.done { color:var(--text); }
   .steps li.done .n { background:var(--green); color:#fff; border-color:var(--green); }
   .steps li.now { color:var(--text); font-weight:600; }
-  .steps li.now .n { border-color:var(--gold); color:var(--gold); }
+  .steps li.now .n { border-color:var(--gold); color:var(--gold-ink); }
   .check { display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-bottom:1px dashed #eee; }
   .check .lbl { flex:1; line-height:1.45; }
   .check .opts { display:flex; gap:4px; flex:none; }
   .check .opts button { font:inherit; font-size:12px; border:1px solid var(--border); background:#fff; border-radius:6px; padding:1px 7px; cursor:pointer; }
   .check .opts button.on.ok { background:var(--green); color:#fff; border-color:var(--green); }
   .check .opts button.on.na { background:#888; color:#fff; border-color:#888; }
-  .check .by { font-size:11px; color:var(--faint); }
+  .check .by { font-size:12px; color:var(--faint); }
   .check .hint { font-size:12px; color:var(--muted, #666); margin-top:2px; }
   .spec { margin-bottom:10px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#fffdf5; }
   .spec summary { cursor:pointer; font-weight:700; }
@@ -299,7 +309,7 @@
   .reply { margin:6px 0 0 10px; padding-left:8px; border-left:2px solid #eee; font-size:12px; white-space:pre-wrap; }
   .cmt .acts { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
   .cite { border:1px solid var(--border); border-radius:8px; padding:8px 10px; }
-  .cite .k { font-family:ui-monospace, monospace; font-size:11px; color:var(--muted); }
+  .cite .k { font-family:var(--mono); font-size:12px; color:var(--muted); }
   .cite .a { font-size:12px; color:#444; margin-top:6px; max-height:7em; overflow:hidden; border-left:3px solid var(--gold); padding:4px 8px; background:#faf9f6; line-height:1.5; cursor:pointer; white-space:pre-wrap; }
   .cite .a.open { max-height:none; cursor:default; }
   .cite .a-hint { font-size:12px; color:var(--muted); cursor:pointer; margin-top:2px; user-select:none; }
@@ -312,6 +322,7 @@
   .notes { white-space:pre-wrap; font-size:12px; line-height:1.55; background:#fbf7ee; border-left:3px solid var(--gold); padding:8px 10px; border-radius:0 6px 6px 0; max-height:40vh; overflow:auto; }
   .feed .row { display:flex; gap:8px; padding:6px 0; border-bottom:1px solid #f0ece4; font-size:13px; align-items:baseline; }
   .feed .row .at { color:var(--faint); font-size:12px; flex:none; width:88px; }
+  .card .sub a { color:var(--green); }
   .feed a { cursor:pointer; color:var(--text); text-decoration:underline; text-decoration-color:var(--border); }
   .cit-row textarea { min-height:60px; field-sizing:content; max-height:60vh; }
   .cite-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
@@ -341,7 +352,7 @@
     .review { grid-template-columns:1fr; height:auto; }
     .review > .col:first-child { max-height:40vh; }
     .center { height:75vh; }
-    .grid2 { grid-template-columns:1fr; }
+    .grid2 { grid-template-columns:minmax(0,1fr); }
   }
 
   /* 手機版（寬度 700 以下，body.phone）：一次一個畫面（清單或文章），底部固定判定列，側欄改成從下方拉出的面板。
@@ -386,8 +397,14 @@
   body.tablet header.top > * { flex:none; }
   body.tablet nav.tabs { flex-wrap:nowrap; margin-left:0; }
   body.tablet .right { margin-left:auto; }
+  body.tport .right .me { display:none; }
   body.tablet .right .autosave { display:none; }
   body.tablet main { padding:8px; }
+  body.tablet main .btn.sm { padding:7px 11px; font-size:13px; }
+  body.tablet header.top .btn.sm { padding:6px 10px; }
+  body.tablet .queue button { padding:6px 11px; font-size:13px; }
+  body.tablet .check .opts button { padding:7px 11px; font-size:13px; }
+  body.tablet main input[type=checkbox] { width:18px; height:18px; vertical-align:-3px; }
   body.tablet .review { height:calc(100dvh - var(--hh, 52px) - 16px); gap:8px; grid-template-columns:260px minmax(0,1fr) 340px; }
   body.tablet .review.nolist { grid-template-columns:minmax(0,1fr) 340px; }
   body.tablet .review > .col:first-child { max-height:none; }
@@ -433,8 +450,8 @@
       <button v-if="ov.local !== false" class="btn green" @click="sendBack" :disabled="busy">寄回結果<template v-if="hp.unsent.length">（{{ hp.unsent.length }} 篇）</template></button>
     </div>
     <div class="right" v-else>
-      <span v-if="ov && isOwner && !phone">未 commit {{ ov.git.changed }} 檔 · 上次 build {{ fmtTime(ov.built_at) }}</span>
-      <span class="me" v-if="ov">{{ isOwner ? '網站負責人' : '審稿' }}：{{ me }} <a v-if="!isOwner" href="#" @click.prevent="askName=true" class="muted" style="font-size:11px">改名</a></span>
+      <span v-if="ov && isOwner && !phone && !tablet">未 commit {{ ov.git.changed }} 檔 · 上次 build {{ fmtTime(ov.built_at) }}</span>
+      <span class="me" v-if="ov">{{ isOwner ? '網站負責人' : '審稿' }}：{{ me }} <a v-if="!isOwner" href="#" @click.prevent="askName=true" class="muted" style="font-size:12px">改名</a></span>
       <button v-if="ov && ov.lan_share && !phone" class="btn sm green" @click="openShare">給小幫手的網址</button>
       <button v-if="!phone" class="btn sm" @click="refreshAll">重新整理</button>
       <a href="#" class="muted" @click.prevent="showGuide=true">說明</a>
@@ -473,22 +490,23 @@
           <div class="sub">優先審這幾篇，清單上標「核心」</div>
         </div>
         <div class="card">
-          <h3>上線 blocker：已上線文章引用、尚未核准的文獻</h3>
-          <div class="big" :class="ov.blockers.length ? 'fail' : 'ok'">{{ ov.blockers.length }}</div>
-          <div class="sub" v-if="ov.blockers.length">
-            <a href="#" v-for="k in ov.blockers" :key="k" @click.prevent="goCite(k)" style="margin-right:8px; font-family:ui-monospace,monospace; font-size:11px">{{ k }}</a>
+          <h3>{{ isOwner ? '等你核准的文獻' : '還沒核准的文獻' }}</h3>
+          <div class="big" :class="ov.citations.waiting ? 'warn' : 'ok'">{{ ov.citations.waiting }}</div>
+          <div class="sub"><a href="#" v-if="ov.citations.waiting" @click.prevent="goPending">文章有引用，打開清單</a><template v-else>文章引用的文獻都核准了</template></div>
+          <div class="sub" v-if="ov.blockers.length"><span class="fail">{{ ov.blockers.length }} 筆用在已核准的文章，先看這些：</span>
+            <a href="#" v-for="k in ov.blockers" :key="k" @click.prevent="goCite(k)" style="margin-right:8px; font-family:var(--mono); font-size:12px; overflow-wrap:anywhere">{{ k }}</a>
           </div>
-          <div class="sub" v-else>已上線文章引用的文獻都核准了</div>
         </div>
       </div>
       <div class="grid2" style="margin-top:12px">
         <div class="card">
           <h3>最近動態</h3>
           <div class="feed" v-if="activity.length">
-            <div class="row" v-for="(e, i) in activity.slice(0, 25)" :key="i">
+            <div class="row" v-for="(e, i) in activity.slice(0, feedAll ? 25 : 8)" :key="i">
               <span class="at">{{ fmtAgo(e.at) }}</span>
               <span><b>{{ e.who }}</b> {{ e.action }} <a @click="openReview(e.slug)">{{ titleOf(e.slug) }}</a><span class="muted" v-if="e.detail">：{{ e.detail }}</span></span>
             </div>
+            <button class="btn sm" style="margin-top:10px" v-if="activity.length > 8" @click="feedAll=!feedAll">{{ feedAll ? '收起' : '看更多' }}</button>
           </div>
           <div class="muted" v-else>還沒有審稿紀錄。到「文章審核」挑一篇開始。</div>
         </div>
@@ -530,7 +548,7 @@
           <button v-if="isOwner" type="button" class="btn sm" @click="sortByRating" :disabled="busy" title="把評過 A、B 級、還沒上線的文章依分數排成優先清單">照評級排序</button>
           <select v-model="fc"><option value="">全部分類</option><option v-for="c in categories" :value="c">{{ c }}</option></select>
         </div>
-        <div class="muted kbdhint" style="padding:0 12px 8px; font-size:11px">{{ navList.length }} 篇<span class="keys"> · <kbd>n</kbd>/<kbd>p</kbd> 上下篇</span></div>
+        <div class="muted kbdhint" style="padding:0 12px 8px; font-size:12px">{{ navList.length }} 篇<span class="keys"> · <kbd>n</kbd>/<kbd>p</kbd> 上下篇</span></div>
         <template v-for="g in listGroups" :key="g.label">
         <div class="grp" v-if="g.label">{{ g.label }} {{ g.items.length }}</div>
         <div v-for="a in g.items" :key="a.slug" class="list-item" :data-slug="a.slug" :class="{sel: cur && cur.slug===a.slug, dragging: dragSlug===a.slug}" @click="open(a.slug)">
@@ -768,7 +786,7 @@
         <div class="pane" v-if="stab==='comments'">
           <div class="composer" v-if="draft.open">
             <div class="quote" v-if="draft.quote">「{{ draft.quote }}」</div>
-            <div v-if="draft.quote && !quoteInRaw && !phone" class="muted" style="font-size:11px; margin-bottom:6px">這段在原稿裡的格式不同（可能含粗體或註腳），建議文字之後要手動套用。</div>
+            <div v-if="draft.quote && !quoteInRaw && !phone" class="muted" style="font-size:12px; margin-bottom:6px">這段在原稿裡的格式不同（可能含粗體或註腳），建議文字之後要手動套用。</div>
             <textarea v-model="draft.text" ref="draftBox" :placeholder="phone ? '哪裡有問題' : '寫出哪裡有問題，最好附上建議改法或出處。例如：這裡寫 3 天，[2] 的摘要寫 2 天'"></textarea>
             <textarea v-if="draft.quote" v-model="draft.suggestion" :placeholder="phone ? '建議改成（選填）' : '建議改成（選填）：直接寫新的句子'" style="margin-top:6px; min-height:50px"></textarea>
             <div style="display:flex; gap:6px; margin-top:6px">
@@ -861,13 +879,13 @@
           </table>
           <h4>優先等級</h4>
           <div class="rt-sug" v-if="cur.rating_suggest">
-            <div style="font-weight:600">Claude 交叉查證的建議<span class="muted" style="font-weight:400; font-size:11px">　{{ cur.rating_suggest.at }}</span></div>
+            <div style="font-weight:600">Claude 交叉查證的建議<span class="muted" style="font-weight:400; font-size:12px">　{{ cur.rating_suggest.at }}</span></div>
             <template v-for="d in cur.rating_def" :key="'s'+d[0]"><div style="margin-top:6px" v-if="cur.rating_suggest[d[0]]">
               <div>{{ d[1].split('：')[0] }}：<b>{{ cur.rating_suggest[d[0]].value }}　{{ d[2][cur.rating_suggest[d[0]].value - 1] }}</b>
-                <span v-if="cur.rating[d[0]] === cur.rating_suggest[d[0]].value" class="muted" style="font-size:11px">（已採用）</span>
-                <span v-else-if="cur.rating[d[0]]" class="muted" style="font-size:11px">（目前是 {{ cur.rating[d[0]] }}）</span></div>
+                <span v-if="cur.rating[d[0]] === cur.rating_suggest[d[0]].value" class="muted" style="font-size:12px">（已採用）</span>
+                <span v-else-if="cur.rating[d[0]]" class="muted" style="font-size:12px">（目前是 {{ cur.rating[d[0]] }}）</span></div>
               <div class="muted" style="font-size:12px; line-height:1.6">{{ cur.rating_suggest[d[0]].reason }}</div>
-              <ul class="muted" style="font-size:11px; margin:2px 0 0; padding-left:18px" v-if="(cur.rating_suggest[d[0]].evidence || []).length">
+              <ul class="muted" style="font-size:12px; margin:2px 0 0; padding-left:18px" v-if="(cur.rating_suggest[d[0]].evidence || []).length">
                 <li v-for="(ev, i) in cur.rating_suggest[d[0]].evidence" :key="i">{{ ev }}</li>
               </ul>
             </div></template>
@@ -880,9 +898,9 @@
               <button v-for="(o, i) in d[2]" :key="i" type="button" :class="{on: cur.rating[d[0]] === i + 1}" :aria-pressed="cur.rating[d[0]] === i + 1 ? 'true' : 'false'"
                       @click="rate(d[0], cur.rating[d[0]] === i + 1 ? 0 : i + 1)" :disabled="busy">{{ i + 1 }}　{{ o }}</button>
             </div>
-            <div class="muted" style="font-size:11px; margin-top:3px" v-if="cur.rating.by[d[0]]">{{ cur.rating.by[d[0]].by }} · {{ fmtAgo(cur.rating.by[d[0]].at) }}</div>
+            <div class="muted" style="font-size:12px; margin-top:3px" v-if="cur.rating.by[d[0]]">{{ cur.rating.by[d[0]].by }} · {{ fmtAgo(cur.rating.by[d[0]].at) }}</div>
           </div>
-          <div class="rt-q">離完稿多近：<b>{{ cur.rating.close }}</b> 分<div class="muted" style="font-size:11px">完稿度低於 50 是 1 分、50–74 是 2 分、75 以上是 3 分</div></div>
+          <div class="rt-q">離完稿多近：<b>{{ cur.rating.close }}</b> 分<div class="muted" style="font-size:12px">完稿度低於 50 是 1 分、50–74 是 2 分、75 以上是 3 分</div></div>
           <div class="rt-total" v-if="cur.rating.level">合計 <b>{{ cur.rating.score }}</b> / 9 分，建議 <b>{{ cur.rating.level }} 級</b></div>
           <div class="rt-total" v-else>兩項人工評分都選了，才會算出等級。</div>
           <p class="muted" style="font-size:12px; line-height:1.7">8–9 分是 A 級（先審）、6–7 分是 B 級、3–5 分是 C 級。這是給排順序參考的建議，最後要不要設成優先、排第幾，由負責人決定。</p>
@@ -916,10 +934,11 @@
         <label><input type="checkbox" v-model="onlyCited"> 只看被引用的</label>
         <label><input type="checkbox" v-model="onlyPub"> 只看公開文章用到的</label>
         <span class="grade-tabs" v-if="cites.some(c => c.triage)">
-          <button v-for="g in GRADE_TABS" :key="g.id" class="btn sm" :class="{on: cg===g.id}" @click="cg=g.id" :title="g.tip">{{ g.label }} {{ cites.filter(c => g.test(c)).length }}</button>
+          <button v-for="g in GRADE_TABS" :key="g.id" class="btn sm" :class="{on: cg===g.id}" @click="cg=g.id" :title="g.tip">{{ g.label }} {{ citesBase.filter(c => g.test(c)).length }}</button>
         </span>
         <input v-model.trim="cq" type="search" placeholder="搜尋 key、標題、摘要" style="width:200px">
         <span class="muted">{{ citesFiltered.length }} 筆</span>
+        <button class="btn sm" v-if="cq || cg !== 'all'" @click="cq=''; cg='all'">清除搜尋</button>
         <span style="margin-left:auto; display:flex; gap:6px">
           <button class="btn sm" @click="foldCites(false)">全部縮略</button>
           <button class="btn sm" @click="foldCites(true)">全部展開</button>
@@ -928,7 +947,7 @@
       </div>
       <div class="card cite-card" v-for="c in citesFiltered" :key="c.key" :id="'lib-' + c.key" :class="[c._flash, { fold: !citeOpen(c) }]" style="margin-bottom:10px; scroll-margin-top:calc(var(--toph, 56px) + var(--barh, 52px) + 4px)">
         <div class="cite-head">
-          <span style="font-family:ui-monospace,monospace; font-size:12px">{{ c.key }}</span>
+          <span style="font-family:var(--mono); font-size:12px">{{ c.key }}</span>
           <span class="pill" :class="'s-'+c.status">{{ citeLabel(c.status) }}</span>
           <span v-if="c.triage" class="pill grade" :class="'g-'+c.triage.grade" :title="GRADE_TIP[c.triage.grade]">{{ c.triage.grade }} {{ GRADE_NAME[c.triage.grade] }}</span>
           <span class="muted" style="font-size:12px">{{ c.source }} · {{ c.year }} · 被 {{ c.uses.length }} 篇引用<template v-if="c.uses.some(u => u.public)">（公開 {{ c.uses.filter(u => u.public).length }}）</template></span>
@@ -936,8 +955,8 @@
           <a v-if="c.pdf_url" :href="webUrl(c.pdf_url)" target="_blank" rel="noopener" class="btn sm open-src">PDF ↗</a>
           <label style="font-size:12px"><input type="checkbox" v-model="c.url_verified"> 網址已驗證</label>
           <span style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center">
-            <button class="btn" @click="verify(c)" :disabled="c._v && c._v.running" v-if="ov.caps ? ov.caps.verify : isOwner" title="到原文找摘要裡的每個數字">
-              <span class="spin" v-if="c._v && c._v.running"></span>{{ c._v && c._v.running ? '核對中…' : (c._v && c._v.res ? '重新核對數字' : '核對摘要數字') }}
+            <button class="btn" @click="verify(c)" :disabled="c._v && c._v.running" v-if="ov.caps ? ov.caps.verify : isOwner" title="到原文找摘要裡的每個數字，並逐句列出最像的原文段落">
+              <span class="spin" v-if="c._v && c._v.running"></span>{{ c._v && c._v.running ? '核對中…' : (c._v && c._v.res ? '重新核對' : '核對摘要') }}
             </button>
             <button class="btn" :class="{ dirty: citeDirty(c) && c._save !== 'saving', done: c._save === 'saved' && !citeDirty(c) }"
                     @click="citeSave(c, c.status, 'save')" :disabled="c._save === 'saving'">
@@ -1004,12 +1023,32 @@
             <div v-else-if="c._v.res.note" class="muted" style="margin-top:6px">{{ c._v.res.note }}</div>
             <ul v-if="c._v.res.claims.length">
               <li v-for="(x, i) in c._v.res.claims" :key="i">
-                <span class="lv" :class="'lv-' + x.level">{{ ({found:'找到', number_only:'只找到數字', not_found:'沒找到'})[x.level] }}</span>
+                <span class="lv" :class="'lv-' + x.level">{{ x.rounded ? '四捨五入後相同' : ({found:'找到', number_only:'只找到數字', not_found:'沒找到'})[x.level] }}</span>
                 <span>{{ x.text }}</span>
                 <div class="ctx" v-if="x.snippet && x.snippet.match">{{ x.snippet.before }}<mark>{{ x.snippet.match }}</mark>{{ x.snippet.after }}</div>
-                <div class="ctx" v-else-if="x.level === 'not_found'">原文裡沒有這個數字，可能在圖表裡，或摘要寫錯了，打開原文確認</div>
+                <details class="ctx-more" v-if="x.others && x.others.length"><summary>原文有 {{ x.total }} 處同樣的數字，這處最像。看另外 {{ x.others.length }} 處</summary>
+                  <div class="ctx" v-for="(o, j) in x.others" :key="'o'+j">{{ o.before }}<mark>{{ o.match }}</mark>{{ o.after }}</div></details>
+                <div class="ctx" v-if="x.level === 'not_found'">原文裡沒有這個數字，可能在圖表裡，或摘要寫錯了，打開原文確認</div>
               </li>
             </ul>
+            <details class="aln" v-if="c._v.res.align && c._v.res.align.length" open>
+              <summary>逐句對照原文（{{ c._v.res.align.length }} 句）</summary>
+              <div class="muted" style="font-size:12px">程式只負責找最像的段落，寫得對不對由你判斷。特別看「可能」有沒有寫成「會」。</div>
+              <div class="aln-row" v-for="(r, i) in c._v.res.align" :key="'a'+i">
+                <div>{{ r.zh }}</div>
+                <div class="aln-src">{{ r.src[0] }}
+                  <div class="aln-at" v-if="r.at && r.at[0]">
+                    <button v-if="r.at[0].page && isOwner" class="btn sm" @click="r._pg = r._pg === r.at[0].page ? 0 : r.at[0].page">原文第 {{ r.at[0].page }} 頁</button>
+                    <template v-for="x in r.at[0].refs" :key="x[0]">
+                      <button v-if="x[1] && isOwner" class="btn sm" @click="r._pg = r._pg === x[1] ? 0 : x[1]">看 {{ x[0] }}（第 {{ x[1] }} 頁）</button>
+                      <span v-else>提到 {{ x[0] }}，請打開原文看</span>
+                    </template>
+                  </div>
+                  <img v-if="r._pg" class="aln-page" :src="'/api/paper-page?key=' + encodeURIComponent(c._v.res.key) + '&page=' + r._pg" :alt="'原文第 ' + r._pg + ' 頁'">
+                  <details v-if="r.src.length > 1"><summary>不是這段？看另外 {{ r.src.length - 1 }} 段</summary><p v-for="(s, j) in r.src.slice(1)" :key="j">{{ s }}</p></details>
+                </div>
+              </div>
+            </details>
             <div class="muted" style="font-size:12px; margin-top:8px" v-if="c._v.res.number_only">「只找到數字」是原文有這個數字，但旁邊不是同一個單位，看一下前後文是不是同一件事。</div>
           </template>
         </div>
@@ -1103,7 +1142,7 @@
                 <span class="r" :class="{conflict: r.kind==='conflict'}">{{ r.result }}<a v-if="r.kind==='conflict' && isIncoming(r.slug)" href="#" style="margin-left:8px" @click.prevent="openConflict(r.slug)">選版本</a></span>
               </div>
               <div class="irow" v-for="c in (importRes.cites || [])" :key="'c-' + c.key">
-                <a href="#" @click.prevent="goCite(c.key)" style="font-family:ui-monospace,monospace; font-size:12px">{{ c.key }}</a>
+                <a href="#" @click.prevent="goCite(c.key)" style="font-family:var(--mono); font-size:12px">{{ c.key }}</a>
                 <span class="muted">文獻</span>
                 <span class="r" :class="{conflict: c.kind==='conflict'}">{{ c.result }}</span>
               </div>
@@ -1115,7 +1154,7 @@
             <h3>文獻：兩邊都改過，等你選</h3>
             <div v-for="c in helperInfo.cite_incoming" :key="c.key" style="border-top:1px solid #f0ece4; padding:8px 0">
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
-                <a href="#" @click.prevent="goCite(c.key)" style="font-family:ui-monospace,monospace; font-size:12px">{{ c.key }}</a>
+                <a href="#" @click.prevent="goCite(c.key)" style="font-family:var(--mono); font-size:12px">{{ c.key }}</a>
                 <span class="muted" style="font-size:12px">{{ c.who }} {{ fmtTime(c.at).slice(5, 16) }}</span>
                 <button class="btn sm gold" @click="takeCite(c.key, 'theirs')">用 {{ c.who }} 的</button>
                 <button class="btn sm" @click="takeCite(c.key, 'mine')">保留我的</button>
@@ -1154,6 +1193,7 @@
     <!-- 建置與發佈（只有擁有者） -->
     <section v-if="tab==='build' && isOwner">
       <div class="grid2">
+        <div style="display:grid; gap:12px; min-width:0">
         <div class="card">
           <h3>建置</h3>
           <div style="display:flex; gap:6px; flex-wrap:wrap">
@@ -1162,18 +1202,6 @@
             <a class="btn" href="site/" target="_blank">開啟預覽 ↗</a>
           </div>
           <pre class="out" v-if="out" style="margin-top:10px">{{ out }}</pre>
-        </div>
-        <div class="card">
-          <h3>Git</h3>
-          <div class="muted" style="font-size:12px">{{ git.branch_line }}</div>
-          <pre class="out" style="max-height:180px; margin-top:8px">{{ git.status || '（工作樹乾淨）' }}</pre>
-          <input v-model="msg" placeholder="commit 訊息，例如：review: 5 篇核准上線" style="width:100%; margin-top:8px">
-          <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap">
-            <button class="btn primary" @click="commit" :disabled="busy || !msg">commit（先 fetch，落後會 rebase）</button>
-            <button class="btn" @click="push" :disabled="busy">push（只推到 GitHub，不會上線）</button>
-            <button class="btn" @click="loadGit">重新整理</button>
-          </div>
-          <pre class="out" style="max-height:200px; margin-top:8px">{{ git.log }}</pre>
         </div>
         <div class="card">
           <h3>部署（這才是上線）</h3>
@@ -1194,6 +1222,19 @@
             <a class="btn" href="https://cathealthtw.com/" target="_blank">開線上站 ↗</a>
           </div>
           <pre class="out" v-if="depOut" style="margin-top:8px; max-height:120px">{{ depOut }}</pre>
+        </div>
+        </div>
+        <div class="card">
+          <h3>Git</h3>
+          <div class="muted" style="font-size:12px">{{ git.branch_line }}</div>
+          <pre class="out" style="max-height:180px; margin-top:8px">{{ git.status || '（工作樹乾淨）' }}</pre>
+          <input v-model="msg" placeholder="commit 訊息，例如：review: 5 篇核准上線" style="width:100%; margin-top:8px">
+          <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap">
+            <button class="btn primary" @click="commit" :disabled="busy || !msg">commit（先 fetch，落後會 rebase）</button>
+            <button class="btn" @click="push" :disabled="busy">push（只推到 GitHub，不會上線）</button>
+            <button class="btn" @click="loadGit">重新整理</button>
+          </div>
+          <pre class="out" style="max-height:200px; margin-top:8px">{{ git.log }}</pre>
         </div>
       </div>
     </section>
@@ -1333,7 +1374,7 @@
           <div class="lan-url">{{ share.url }}</div>
           <div style="display:flex; gap:8px; align-items:center; margin-top:8px">
             <button class="btn sm" @click="copyShare">{{ share.copied ? '已複製 ✓' : '複製網址' }}</button>
-            <span class="muted" style="font-size:11px; word-break:break-all">憑證指紋 {{ share.fp }}</span>
+            <span class="muted" style="font-size:12px; word-break:break-all">憑證指紋 {{ share.fp }}</span>
           </div>
         </div>
       </div>
@@ -1366,7 +1407,7 @@
               <li>開過一次之後，平板會記住，下次打開同一個網址就好。</li>
             </ol>
             <div class="lan-url">{{ lan.url }}</div>
-            <div class="muted" style="font-size:11px; margin-top:6px; word-break:break-all">憑證指紋 {{ lan.fp }}</div>
+            <div class="muted" style="font-size:12px; margin-top:6px; word-break:break-all">憑證指紋 {{ lan.fp }}</div>
           </div>
         </div>
         <p class="muted" style="font-size:13px; margin:12px 0 0">網址裡有通行碼，只傳給自己的平板。這台電腦的審稿程式關掉，或按「停止連線」，平板就連不進來；下次開啟會換新的通行碼。寄回結果請在這台電腦上按。</p>
@@ -1563,7 +1604,7 @@ function renderCell(t, i) {
 
 createApp({
   setup() {
-    const ov = ref(null), arts = ref([]), cur = ref(null), bump = ref(0), activity = ref([]);
+    const ov = ref(null), arts = ref([]), cur = ref(null), bump = ref(0), activity = ref([]), feedAll = ref(false);
     const isOwner = computed(() => ov.value && ov.value.role === 'owner');
     const isHelper = computed(() => !!(ov.value && ov.value.helper));
     const hp = computed(() => ov.value && ov.value.helper);
@@ -1629,6 +1670,8 @@ createApp({
       { id: 'all', label: '全部分級', tip: '', test: () => true },
       ...['A', 'B', 'C', 'D'].map(g => ({ id: g, label: g + ' ' + GRADE_NAME[g], tip: GRADE_TIP[g], test: (c) => c.triage && c.triage.grade === g })),
     ];
+    // 分級按鈕上的數字要跟著其他篩選走
+    const citesBase = computed(() => cites.value.filter(c => (!onlyCited.value || c.uses.length || c.cited_by.length) && (!onlyPub.value || c.uses.some(u => u.public)) && (!cq.value || [c.key, c.title, c.title_zh, c.abstract_zh, c.authors].some(x => String(x || '').toLowerCase().includes(cq.value.toLowerCase())))));
     // 文獻卡可編輯的欄位；和載入時的快照比，就知道有沒有改了還沒存
     const citeSnap = (c) => JSON.stringify([c.title_zh || '', c.abstract_zh || '', c.notes || '', c.url || '', !!c.url_verified]);
     const citeDirty = (c) => c._orig !== undefined && citeSnap(c) !== c._orig;
@@ -1651,7 +1694,7 @@ createApp({
       if (d < 86400 * 7) return Math.floor(d / 86400) + ' 天前';
       return s.slice(5, 10).replace('-', '/');
     }
-    const fmtCtx = (t, k) => esc(t).replace(new RegExp(`\\[\\^${k}\\]`, 'g'), `<strong style="background:#e8e4db; padding:0 4px; border-radius:4px;">[^${k}]</strong>`);
+    const fmtCtx = (t, k) => esc(t).replace(/\*\*/g, '').replace(new RegExp(`\\[\\^${k}\\]`, 'g'), `<strong style="background:#e8e4db; padding:0 4px; border-radius:4px;">[^${k}]</strong>`);
     const citeLabel = (s) => ({ approved: '已核准', pending_review: '待審', needs_review: '需要再看', rejected: '不採用' }[s] || s || '');
     const titleOf = (slug) => (arts.value.find(a => a.slug === slug) || {}).title || slug;
     // 修改紀錄：一行刪、一行加成對時，只把中間真的改到的字標深色，長段落也看得出改了哪裡
@@ -2407,7 +2450,7 @@ createApp({
       const res = r.result;
       c._v = { res, at };
       if (res.error) say(c.key + ' 抓不到原文', true);
-      else if (!res.claims.length) say(c.key + '：摘要裡沒有可核對的數字');
+      else if (!res.claims.length) say(c.key + '：摘要裡沒有可核對的數字' + ((res.align || []).length ? '，看下面的逐句對照' : ''));
       else say(`${c.key}：${res.claims.length} 個數字，找到 ${res.found}` + (res.not_found ? `，沒找到 ${res.not_found}` : ''), !!res.not_found);
     }
     async function togglePriority() {
@@ -2512,6 +2555,7 @@ createApp({
       saveOrder(order, before);
       nextTick(() => { const h = document.querySelector(`.list-item[data-slug="${a.slug}"] .drag`); if (h) h.focus(); });
     }
+    function goPending() { cs.value = 'pending_review'; cq.value = ''; cg.value = 'all'; onlyCited.value = true; onlyPub.value = false; go('cites'); loadCites(); }
     function goCite(key) { cs.value = ''; cq.value = key; onlyCited.value = false; go('cites'); loadCites(); }
 
     // ---- 建置與發佈 ----
@@ -2694,7 +2738,7 @@ createApp({
     const askQuit = ref(false), byeOwner = ref(false), sessionLabel = ref('');
     let sessionReady = false, sessionTimer = 0;
     const sessionData = () => ({ tab: tab.value, slug: cur.value ? cur.value.slug : '', stab: stab.value,
-      fq: fq.value, fc: fc.value, fs: fs.value, cs: cs.value, cq: cq.value });
+      fq: fq.value, fc: fc.value, fs: fs.value, cs: cs.value });
     function labelOf(d) {
       const t = (tabs.value.find(x => x.id === d.tab) || {}).label || '';
       return d.tab === 'review' && d.slug ? `「${titleOf(d.slug)}」` : (t ? `「${t}」分頁` : '');
@@ -2716,7 +2760,7 @@ createApp({
       else { try { d = JSON.parse(store.get(sessionKey()) || 'null'); } catch (e) { d = null; } }
       if (!d || d.error || !d.tab || !tabs.value.some(t => t.id === d.tab)) return null;
       if (d.slug && !arts.value.some(a => a.slug === d.slug)) d.slug = '';
-      for (const [k, r] of [['fq', fq], ['fc', fc], ['fs', fs], ['cs', cs], ['cq', cq]]) if (typeof d[k] === 'string') r.value = d[k];
+      for (const [k, r] of [['fq', fq], ['fc', fc], ['fs', fs], ['cs', cs]]) if (typeof d[k] === 'string') r.value = d[k];
       if (d.stab) stab.value = d.stab;
       tab.value = d.tab;
       return d;
@@ -2950,6 +2994,7 @@ createApp({
       // 網址沒指定分頁時，回到上次停的位置（負責人、小幫手都一樣）
       await loadArts();
       const last = !hashTab && !welcome.value ? await restoreSession() : null;
+      if (phone.value) { tab.value = 'review'; if (last) last.tab = 'review'; }   // 手機沒有分頁列，停在別的分頁會出不來
       go(tab.value);
       if (hashSlug && tab.value === 'review') { fq.value = 'all'; open(hashSlug); }
       else if (last && last.tab === 'review' && last.slug) { await open(last.slug); say('接著上次的進度：' + labelOf(last)); }
@@ -2975,14 +3020,15 @@ createApp({
     });
 
     return {
-      ov, arts, cur, bump, activity, isOwner, me, tabs, tab, view, stab, rawContent, rawOrig, editErr, fq, fc, fs, stageNote, draft, draftBox, frame, nameBox, noteBox,
+      ov, arts, cur, bump, activity, feedAll, goPending, isOwner, me, tabs, tab, view, stab, rawContent, rawOrig, editErr, fq, fc, fs, stageNote, draft, draftBox, frame, nameBox, noteBox,
       phone, hintOpen, plist, sheet, sheetOpen, phoneComment, phonePass, phoneChanges, wbTok, tablet, tport, tlist, tside, hdr,
       activeCid, replyTo, replyText, askName, nameInput, showGuide, dep, depOut, cites, cs, cq, onlyCited, onlyPub, copied, webUrl, copyCite, citeApprove, citeOpen, openCite, foldCites, foldAbs, out, git, msg, busy, toast, toastErr,
       pct, fmtTime, fmtAgo, fmtCtx, citeLabel, titleOf, diffLines, categories, queues, filtered, openComments, resolvedComments, chk, checkedCount, canPass, passWhy, steps, quoteInRaw,
+      citesBase,
       citesFiltered: computed(() => {
         const tab = GRADE_TABS.find(g => g.id === cg.value) || GRADE_TABS[0];
         const order = { C: 0, D: 1, B: 2, A: 3 };
-        return cites.value.filter(c => tab.test(c) && (!onlyCited.value || c.uses.length || c.cited_by.length) && (!onlyPub.value || c.uses.some(u => u.public)) && (!cq.value || [c.key, c.title, c.title_zh, c.abstract_zh, c.authors].some(x => String(x || '').toLowerCase().includes(cq.value.toLowerCase()))))
+        return citesBase.value.filter(c => tab.test(c))
           // 有分級的照風險排（高風險在前），同級引用多的在前；沒分級的維持原順序放後面
           .map((c, i) => [c, i]).sort((a, b) => {
             const ga = a[0].triage ? order[a[0].triage.grade] : 9, gb = b[0].triage ? order[b[0].triage.grade] : 9;

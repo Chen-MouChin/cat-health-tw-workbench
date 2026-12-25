@@ -39,6 +39,7 @@ SNAPSHOT_FILES = [
     "data/breeds/breeds.json", "data/breeds_en.json", "data/breeds/warnings.json",
     "data/vets/all_vets.json", "data/vets/taipei_newtaipei_vets.json",
     "data/subsidy/neuter.json", "content/pages/index.html", "content/pages/notice.json",
+    "scrapers/literature/zh_en_terms.json",   # 核對數字時的中英詞對照
     "scrapers/literature/verify_citation.py",   # 文獻頁「到原文核對」用
 ]
 # build.py 新增要讀的資料檔時，這裡也要加；test_workbench 的審稿包流程會在小幫手那邊真的跑一次 build.py 把關
