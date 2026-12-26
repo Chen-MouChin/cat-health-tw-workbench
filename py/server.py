@@ -107,6 +107,43 @@ LAUNCHER = os.environ.get("WB_LAUNCHER", "")
 APP_FALLBACK = os.environ.get("WB_APP_FALLBACK", "")   # 審稿包附的程式載不起來的原因（有值就是改跑內建的）
 
 
+def toolbox():
+    """scrapers/toolbox.py：爬蟲的緩衝區與審核。小幫手的審稿包沒有這支，用到才載入。"""
+    p = str(ROOT / "scrapers")
+    if p not in sys.path:
+        sys.path.append(p)
+    import toolbox as tb
+    return tb
+
+
+def crawl_act(job: str, act: str, body: dict) -> dict:
+    """工作檯按的動作。抓資料另開程式在背景跑，畫面用 /api/crawl 看進度；只收固定的工具名稱，不接參數。"""
+    tb = toolbox()
+    if job not in tb.JOBS:
+        return {"error": "沒有這個工具"}
+    if act == "run":
+        if tb.running(job):
+            return {"error": "這個工具正在抓"}
+        subprocess.Popen([PY, str(ROOT / "scrapers" / "toolbox.py"), "run", job], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env=dict(os.environ, PYTHONIOENCODING="utf-8"), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return {"ok": True}
+    if act == "post":
+        for cmd in tb.JOBS[job].post:
+            r = run(py(*cmd), 900)
+            if r["code"] != 0:
+                return {"error": f"{cmd[0]} 沒跑完：{(r['stderr'] or r['stdout'])[-300:]}"}
+        b = build_site()
+        return {"ok": True} if b["ok"] else {"error": f"網站重建失敗：{(b['stderr'] or b['stdout'])[-300:]}"}
+    batch = str(body.get("run", ""))
+    if act == "undo":
+        return tb.undo(job, batch)
+    keys = [str(k) for k in body.get("keys") or [] if isinstance(k, str)][:5000]
+    if act == "skip":
+        return tb.skip(job, batch, keys)
+    values = body.get("values") if isinstance(body.get("values"), dict) else {}
+    return tb.accept(job, batch, keys, {str(k): str(v) for k, v in values.items()})
+
+
 def aligned_rows(key: str) -> list:
     """中文摘要每一句在原文最像的段落（scripts/verify_llm/align_sentences.py 事先算好，放 build/align/，沒有就空的）。
     摘要改過的句子對不上舊結果，直接不列，免得拿舊句子的對照來看。"""
@@ -655,10 +692,12 @@ def set_quality(slug: str, quality: str, note: str, who: str = OWNER_NAME, confi
 def code_sig() -> str:
     """工作檯後端程式的指紋。和啟動時不一樣，代表檔案更新了但還在跑舊版，畫面會提醒重開。"""
     h = hashlib.sha256()
-    for name in ("server.py", "reviews.py", "pack.py"):
+    for name in ("server.py", "reviews.py", "pack.py", "updates.py"):
         f = WB / name
         if f.exists():
             h.update(f.read_bytes())
+    if (ROOT / "scrapers" / "toolbox.py").exists():
+        h.update((ROOT / "scrapers" / "toolbox.py").read_bytes())
     return h.hexdigest()[:12]
 
 
@@ -1380,7 +1419,7 @@ def open_app_window(url: str) -> None:
 ACCESS = {"token": "", "hosts": set()}
 # 負責人用 --lan 開的時候，給小幫手的網址與憑證指紋；只回給本機的負責人，讓畫面顯示網址和 QR code
 OWNER_LAN = {"url": "", "fp": ""}
-OWNER_ONLY = ("/api/git/commit", "/api/git/push", "/api/deploy", "/api/session", "/api/quit")
+OWNER_ONLY = ("/api/git/commit", "/api/git/push", "/api/deploy", "/api/session", "/api/quit", "/api/updates")
 # 負責人的工作階段：停在哪個分頁、哪一篇、篩選條件；下次打開工作檯接著做（research/ 不進 git）
 SESSION_FILE = RESEARCH / "reviews" / "_owner_session.json"
 OWNER_STATE = {"servers": []}   # 「儲存並結束」要關掉的 server（本機與區網）
@@ -1754,6 +1793,22 @@ class Handler(SimpleHTTPRequestHandler):
                 if self.role != "owner":
                     return self._json({})
                 return self._json(_jload(SESSION_FILE, {}))
+            if path == "/api/updates":
+                # 定期更新提醒：只給負責人。小幫手的審稿包與平板版沒有這個模組，用到才載入
+                if self.role != "owner":
+                    return self._json({"error": "資料更新提醒只給負責人看"}, 403)
+                import updates
+                return self._json(updates.status(ROOT))
+            m_crawl = re.match(r"^/api/crawl(?:/([a-z\-]+))?$", path)
+            if m_crawl:
+                if self.role != "owner":
+                    return self._json({"error": "爬蟲審核只給負責人看"}, 403)
+                tb = toolbox()
+                if m_crawl.group(1) is None:
+                    return self._json({"jobs": tb.overview()})
+                if m_crawl.group(1) not in tb.JOBS:
+                    return self._json({"error": "沒有這個工具"}, 404)
+                return self._json(tb.review(m_crawl.group(1)))
             if path == "/api/activity":
                 return self._json(STORE.activity())
             if path == "/api/deploy/status":
@@ -1898,8 +1953,8 @@ class Handler(SimpleHTTPRequestHandler):
         # 小幫手的審稿程式：除了 git、部署、核准，其他功能都有（2026-10-23）；平板版不能上網抓原文
         if HELPER and (path in OWNER_ONLY or (WEB and path.startswith("/api/verify/"))):
             return self._json({"error": "小幫手的審稿程式沒有這個功能" if not WEB else "平板版不能到原文核對，請用電腦"}, 403)
-        if path in OWNER_ONLY and self.role != "owner":
-            return self._json({"error": "commit、push、部署只能在主機本機操作"}, 403)
+        if (path in OWNER_ONLY or path.startswith("/api/crawl/")) and (HELPER or self.role != "owner"):
+            return self._json({"error": "這個功能只能在主機本機操作"}, 403)
         if re.match(r"^/api/articles/[A-Za-z0-9\-]+/quality$", path) and self.role != "owner":
             return self._json({"error": "核准上線、退回與淘汰由網站負責人操作；你可以按「初審通過」或「退回修改」"}, 403)
         try:
@@ -1911,6 +1966,18 @@ class Handler(SimpleHTTPRequestHandler):
                 keep["at"] = reviews.now()
                 _jsave(SESSION_FILE, keep)
                 return self._json({"ok": True, "at": keep["at"]})
+            if path == "/api/updates":
+                import updates
+                days = body.get("days")
+                res = updates.change(ROOT, str(body.get("act", "")), str(body.get("id", "")),
+                                     days if isinstance(days, int) else 0, str(body.get("note", "")))
+                return self._json(res, 400 if res.get("error") else 200)
+            m_crawl = re.match(r"^/api/crawl/([a-z\-]+)/(run|accept|skip|undo|post)$", path)
+            if m_crawl:
+                if not self._is_local():
+                    return self._json({"error": "這個要在電腦上按"}, 403)
+                res = crawl_act(*m_crawl.groups(), body)
+                return self._json(res, 400 if res.get("error") else 200)
             if path == "/api/quit":
                 # 儲存並結束：回應送出後才關，畫面才收得到「已結束」
                 self._json({"ok": True})

@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="shim.js?v=3376c4a2e5"></script>
+<script src="shim.js?v=973671dfa2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>貓健康站 工作檯</title>
@@ -97,6 +97,21 @@
   .muted { color:var(--muted); }
   .grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:start; }
   details summary { cursor:pointer; color:var(--muted); font-size:12px; }
+  .upd { max-width:860px; } .updh { font-size:15px; margin:18px 0 8px; }
+  .updrow { margin-bottom:8px; } .updrow > summary { color:var(--text); font-size:15px; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; }
+  .updrow b { font-weight:600; } .updk { background:#f3efe6; color:var(--text); }
+  .updwhen { margin-left:auto; color:var(--muted); font-size:13px; } .updwhen.late { color:var(--red); font-weight:600; }
+  .crawlh { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; font-size:15px; }
+  .rev { border-top:1px solid var(--border); margin-top:12px; padding-top:12px; }
+  .revbar { position:sticky; top:var(--toph, 0px); z-index:2; background:var(--card); display:flex; gap:10px; align-items:center; padding:8px 0; font-size:14px; }
+  .revrow { border-top:1px solid var(--border); padding:12px 0; } .revrow table { border-collapse:collapse; margin:6px 0 10px; font-size:14px; width:100%; }
+  .revrow th { text-align:left; font-weight:500; color:var(--muted); width:72px; min-width:3em; white-space:nowrap; padding:3px 8px 3px 0; vertical-align:top; } .revrow td { padding:3px 10px 3px 0; vertical-align:top; width:45%; overflow-wrap:anywhere; }
+  .revhd td { font-size:12px; color:var(--muted); padding-bottom:0; } .revrow td.old { color:var(--muted); } .revrow td.new { font-weight:600; } .revwarn { color:var(--gold-ink); font-size:13px; margin:4px 0; }
+  .revrow blockquote { margin:6px 0; padding:8px 12px; background:#f8f4ea; border-radius:8px; font-size:13px; line-height:1.7; max-height:160px; overflow:auto; }
+  .revrow textarea { width:100%; box-sizing:border-box; font:inherit; font-size:14px; padding:8px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; }
+  .updbody { margin-top:10px; font-size:14px; line-height:1.7; } .updbody ol { margin:6px 0 10px; padding-left:22px; }
+  .updcmd { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:2px 0 6px; } .updcmd code { font-family:var(--mono); font-size:12.5px; background:#f3efe6; padding:3px 8px; border-radius:6px; overflow-wrap:anywhere; }
+  .updact { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   kbd { font-family:var(--mono); font-size:12px; background:#f0ece4; padding:0 5px; border-radius:4px; }
   pre.out { font-family:var(--mono); line-height:1.6; background:#1d1d1f; color:#e8e4db; padding:12px; border-radius:8px; font-size:12px; max-height:360px; overflow:auto; white-space:pre-wrap; }
   .toast { cursor:pointer; position:fixed; bottom:16px; right:16px; background:var(--text); color:#fff; padding:10px 14px; border-radius:10px; font-size:13px; z-index:60; max-width:420px; }
@@ -475,6 +490,12 @@
             <div v-for="w in ov.review.waiting" :key="w.slug" style="margin-top:4px"><a href="#" @click.prevent="openReview(w.slug)">{{ w.title }}</a> <span class="muted">· {{ w.by }}</span></div>
           </div>
           <div class="sub" v-else>目前沒有等待核准的文章</div>
+        </div>
+        <div class="card" v-if="isOwner && upd && (upd.due || upd.soon)">
+          <h3>該重查的資料</h3>
+          <div class="big" :class="upd.due ? 'warn' : 'ok'">{{ upd.due }}</div>
+          <div class="sub" v-for="r in upd.items.filter(r => r.level !== 'ok').slice(0, 5)" :key="r.id">{{ r.name }} <span class="muted">· {{ updWhen(r) }}</span></div>
+          <div class="sub"><a href="#" @click.prevent="go('updates')">看怎麼查</a></div>
         </div>
         <div class="card">
           <h3>審稿進度</h3>
@@ -1194,6 +1215,110 @@
     </section>
 
     <!-- 建置與發佈（只有擁有者） -->
+    <!-- 資料更新提醒 -->
+    <section v-if="tab==='updates' && isOwner">
+      <div class="toolbar">
+        <button class="btn" :class="{primary: updTab==='remind'}" @click="updTab='remind'">提醒</button>
+        <button class="btn" :class="{primary: updTab==='crawl'}" @click="updTab='crawl'; loadCrawl()">爬蟲與審核<template v-if="crawlPending">（{{ crawlPending }}）</template></button>
+      </div>
+      <div v-if="updTab==='crawl'" class="upd">
+        <p class="muted" style="margin:0 0 10px">抓回來的先放緩衝區，按「採用」才寫進資料，寫之前會備份。</p>
+        <div v-for="j in crawl" :key="j.id" class="card updrow">
+          <div class="crawlh">
+            <b>{{ j.name }}</b>
+            <span v-if="j.running" class="pill updk">抓取中</span>
+            <span v-else-if="j.pending" class="pill updk">待審 {{ j.pending }}</span>
+            <span class="updwhen">{{ j.at ? '上次 ' + fmtTime(j.at) + '・' + j.count + ' 筆' : '還沒抓過' }}</span>
+          </div>
+          <div class="muted" style="font-size:13px; margin:4px 0 8px">{{ j.source }}。{{ j.note }}</div>
+          <div v-if="j.blocked" class="fail">這一批不能採用：{{ j.blocked }}。重抓一次再看</div>
+          <div v-if="j.error && !j.running" class="fail">上次沒抓成功：{{ j.error }}</div>
+          <div class="updact">
+            <button class="btn sm" :disabled="busy || j.running" @click="crawlDo(j, 'run')">{{ j.running ? '抓取中' : j.file ? '讀取匯出檔' : '抓新資料' }}</button>
+            <button v-if="j.at" class="btn sm" :class="{green: j.pending && crawlJob!==j.id}" @click="crawlOpen(crawlJob===j.id ? '' : j.id)">{{ crawlJob===j.id ? '收起' : j.pending ? '開始審' : '看這一批' }}</button>
+          </div>
+          <div v-if="crawlJob===j.id && rev" class="rev">
+            <div class="toolbar" style="flex-wrap:wrap">
+              <button v-for="t in revTypes" :key="t.id" class="btn sm" :class="{primary: revType===t.id}" @click="revType=t.id; revSel=[]">{{ t.label }} {{ t.n }}</button>
+            </div>
+            <div class="revbar" v-if="revType!=='done' && revRows.length">
+              <label v-if="!revRows.some(x => x.edit)"><input type="checkbox" :checked="revSel.length===revRows.length" @change="revSel = $event.target.checked ? revRows.map(x => x.key) : []"> 全選</label>
+              <template v-if="revSel.length">
+                <button class="btn sm green" :disabled="busy || !!rev.blocked" @click="crawlDo(j, 'accept', revSel)">{{ j.accept_label }} {{ revSel.length }} 筆</button>
+                <button class="btn sm" v-if="j.writes" :disabled="busy" @click="crawlDo(j, 'skip', revSel)">略過 {{ revSel.length }} 筆</button>
+              </template>
+            </div>
+            <p v-if="!revRows.length" class="muted">沒有</p>
+            <div v-for="x in revRows" :key="x.key" class="revrow">
+              <div class="crawlh">
+                <label><input v-if="x.status==='pending' && !x.edit" type="checkbox" :value="x.key" v-model="revSel"> <b>{{ x.title }}</b></label>
+                <span class="muted">{{ x.sub }}</span>
+                <span class="pill updk">{{ x.status==='accepted' ? '已採用' : x.status==='skipped' ? '已略過' : REV_LABEL[x.type] }}</span>
+                <a v-if="webUrl(x.url)" :href="webUrl(x.url)" target="_blank" rel="noopener" style="margin-left:auto; font-size:13px">查證 ↗</a>
+              </div>
+              <div v-if="x.warn" class="revwarn">{{ x.warn }}</div>
+              <table v-if="x.fields.length && !x.edit"><tbody>
+                <tr v-if="x.type==='changed'" class="revhd"><th></th><td>現在</td><td>抓到的</td></tr>
+                <tr v-for="f in x.fields" :key="f.f"><th>{{ f.label }}</th><td v-if="x.type!=='new'" class="old">{{ f.old || '（空）' }}</td><td v-if="x.type==='new' || x.type==='changed'" class="new">{{ f.new || '（空）' }}</td></tr>
+              </tbody></table>
+              <template v-if="x.edit">
+                <div class="muted" style="font-size:13px">現在：{{ x.fields[0].old || '沒有' }}</div>
+                <blockquote>{{ x.text }}</blockquote>
+                <textarea v-if="x.status==='pending'" v-model="x.value" rows="2" placeholder="例：週一至週五：9:00~12:00，14:00~21:00；週日休診"></textarea>
+              </template>
+              <div class="updact" v-if="x.status==='pending'">
+                <button class="btn sm green" :disabled="busy || !!rev.blocked || (x.edit && !x.value.trim())" @click="crawlDo(j, 'accept', [x.key])">{{ j.accept_label }}</button>
+                <button class="btn sm" v-if="j.writes" :disabled="busy" @click="crawlDo(j, 'skip', [x.key])">略過</button>
+              </div>
+            </div>
+            <div class="updact" style="margin-top:12px" v-if="j.writes">
+              <button v-if="rev.undo" class="btn sm" :disabled="busy" @click="crawlDo(j, 'undo')">還原上一次採用</button>
+              <button v-if="rev.items.some(x => x.status==='accepted')" class="btn sm primary" :disabled="busy" @click="crawlDo(j, 'post')">{{ busy ? '重做中' : '重做網站資料' }}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="upd" class="upd">
+        <div class="toolbar" style="flex-wrap:wrap">
+          <button v-for="k in UPD_KINDS" :key="k.id" class="btn sm" :class="{primary: updKind===k.id}" @click="updKind=k.id">{{ k.label }} {{ upd.items.filter(r => !k.id || r.kind===k.id).length }}</button>
+        </div>
+        <template v-for="g in updGroups" :key="g.id">
+          <h3 class="updh">{{ g.label }} <span class="muted">{{ g.rows.length }}</span></h3>
+          <p v-if="!g.rows.length" class="muted" style="margin:0 0 8px">沒有</p>
+          <details v-for="r in g.rows" :key="r.id" class="card updrow" :open="r.level==='due'">
+            <summary>
+              <b>{{ r.name }}</b>
+              <span class="pill updk">{{ r.kind_label }}</span>
+              <span class="updwhen" :class="{late: r.level==='due'}">{{ updWhen(r) }}</span>
+            </summary>
+            <div class="updbody">
+              <div v-if="r.error" class="fail">{{ r.error }}</div>
+              <div v-if="r.detail"><b>{{ r.detail }}</b></div>
+              <div class="muted">上次 {{ r.last || '沒有紀錄' }}，下次 {{ r.due }}。{{ r.why }}</div>
+              <ol>
+                <li v-for="(s, i) in r.steps" :key="i">{{ s.t }}<a v-if="webUrl(s.url)" :href="webUrl(s.url)" target="_blank" rel="noopener"> 打開網站 ↗</a>
+                  <div v-if="s.cmd" class="updcmd"><code>{{ s.cmd }}</code><button class="btn sm" @click="updCopy(r.id + i, s.cmd)">{{ copied === r.id + i ? '已複製 ✓' : '複製指令' }}</button></div>
+                </li>
+              </ol>
+              <div class="updact">
+                <button v-if="r.can_done && !CRAWL_IDS.includes(r.id)" class="btn sm green" :disabled="busy" @click="updDo(r, 'done')">查完了</button>
+                <span v-else class="muted">{{ CRAWL_IDS.includes(r.id) ? '審核完會自己更新' : '改了資料裡的查詢日期，這裡會自己更新' }}</span>
+                <button v-if="r.slug" class="btn sm" @click="openReview(r.slug)">打開文章</button>
+                <button v-if="CRAWL_IDS.includes(r.id)" class="btn sm green" @click="updTab='crawl'; crawlOpen(r.id)">到爬蟲與審核</button>
+                <a v-if="r.page" class="btn sm" :href="'/site/' + r.page" target="_blank">看網頁 ↗</a>
+                <button v-if="r.snooze" class="btn sm" :disabled="busy" @click="updDo(r, 'wake')">取消延後（到 {{ r.snooze }}）</button>
+                <button v-else-if="r.level!=='ok'" class="btn sm" :disabled="busy" @click="updDo(r, 'snooze', 7)">晚一週再提醒</button>
+              </div>
+            </div>
+          </details>
+        </template>
+        <details v-if="upd.log.length" style="margin-top:14px"><summary>查完的紀錄</summary>
+          <div v-for="(l, i) in upd.log" :key="i" class="sub">{{ l.date }}　{{ l.name }}{{ l.note ? '：' + l.note : '' }}</div>
+        </details>
+      </div>
+      <p v-else class="muted">讀取中</p>
+    </section>
+
     <section v-if="tab==='build' && isOwner">
       <div class="grid2">
         <div style="display:grid; gap:12px; min-width:0">
@@ -1615,9 +1740,65 @@ createApp({
     const helperInfo = ref(null), packSel = ref([]), packFull = ref(true), packComments = ref(true), packMsg = ref(null);
     const importRes = ref(null), dropOver = ref(false), conflict = ref(null), choices = ref([]);
     const me = computed(() => ov.value ? ov.value.who : '');
+    // 資料更新提醒（data/updates.json，後端 updates.py）
+    const upd = ref(null), updKind = ref('');
+    const UPD_KINDS = [{ id: '', label: '全部' }, { id: 'manual', label: '人工查' }, { id: 'crawler', label: '人工跑程式' }, { id: 'auto', label: '自動跑' }, { id: 'article', label: '文章' }];
+    const updGroups = computed(() => [['due', '該查了'], ['soon', '兩週內'], ['ok', '還沒到']].map(([id, label]) => ({ id, label, rows: upd.value.items.filter(r => r.level === id && (!updKind.value || r.kind === updKind.value)) })));
+    const updWhen = (r) => r.left < 0 ? `過了 ${-r.left} 天` : r.left === 0 ? '今天' : `${r.left} 天後`;
+    async function loadUpdates() { const r = await api.get('/api/updates'); if (r.error) say(r.error, true); else upd.value = r; }
+    async function updDo(r, act, days) {
+      busy.value = true;
+      const x = await api.post('/api/updates', { id: r.id, act, days });
+      busy.value = false;
+      if (x.error) return say(x.error, true);
+      upd.value = x; say(act === 'done' ? `「${r.name}」記為今天查完` : act === 'snooze' ? '一週後再提醒' : '恢復原本的提醒日');
+    }
+    // 爬蟲與審核（scrapers/toolbox.py）：抓回來的在緩衝區，採用才寫主檔
+    const updTab = ref('remind'), crawl = ref([]), crawlJob = ref(''), rev = ref(null), revType = ref(''), revSel = ref([]);
+    const CRAWL_IDS = ['vet-roster', 'vet-hours', 'petfood', 'recall-weekly', 'breeds'];
+    const REV_LABEL = { new: '新的', changed: '有改', closed: '歇業', gone: '找不到', look: '要看' };
+    const crawlPending = computed(() => crawl.value.reduce((n, j) => n + j.pending, 0));
+    const revTypes = computed(() => {
+      const L = rev.value.items, p = L.filter(x => x.status === 'pending');
+      return [{ id: '', label: '待審', n: p.length }, ...Object.keys(REV_LABEL).map(id => ({ id, label: REV_LABEL[id], n: p.filter(x => x.type === id).length })).filter(t => t.n && t.n < p.length), { id: 'done', label: '處理過的', n: L.length - p.length }];
+    });
+    const revRows = computed(() => rev.value.items.filter(x => revType.value === 'done' ? x.status !== 'pending' : x.status === 'pending' && (!revType.value || x.type === revType.value)));
+    let crawlTimer = 0;
+    async function loadCrawl() {
+      const r = await api.get('/api/crawl');
+      if (r.error) return say(r.error, true);
+      const was = crawl.value.filter(j => j.running).map(j => j.id);
+      crawl.value = r.jobs;
+      for (const j of r.jobs) if (was.includes(j.id) && !j.running) { say(j.error ? `${j.name}沒抓成功` : `${j.name}抓完了，待審 ${j.pending} 筆`, !!j.error); if (crawlJob.value === j.id) loadRev(); loadUpdates(); }
+      clearTimeout(crawlTimer);
+      if (r.jobs.some(j => j.running)) crawlTimer = setTimeout(loadCrawl, 5000);
+    }
+    async function loadRev() {
+      const typed = Object.fromEntries((rev.value ? rev.value.items : []).filter(x => x.edit).map(x => [x.key, x.value]));   // 打到一半的看診時間不要被洗掉
+      const r = await api.get('/api/crawl/' + crawlJob.value);
+      if (r.error) return say(r.error, true);
+      if (rev.value && rev.value.run === r.run) for (const x of r.items) if (x.key in typed) x.value = typed[x.key];
+      rev.value = r; revSel.value = [];
+    }
+    async function crawlOpen(id) { crawlJob.value = id; rev.value = null; revType.value = ''; if (!crawl.value.length) loadCrawl(); if (id) await loadRev(); }
+    async function crawlDo(j, act, keys) {
+      if (act === 'accept' && keys.length > 1 && !confirm(`一次採用 ${keys.length} 筆，都看過了嗎？`)) return;
+      busy.value = true;
+      const values = act === 'accept' ? Object.fromEntries(rev.value.items.filter(x => x.edit && keys.includes(x.key)).map(x => [x.key, x.value])) : undefined;
+      const r = await api.post(`/api/crawl/${j.id}/${act}`, { run: rev.value ? rev.value.run : '', keys, values });
+      busy.value = false;
+      if (r.error) say(r.error, true);
+      else if (r.fails && r.fails.length) say(`${r.done} 筆完成，${r.fails.length} 筆沒套用：${r.fails.slice(0, 3).join('；')}`, true);
+      else say({ run: '開始抓了，抓完會通知', accept: `完成 ${r.done} 筆`, skip: `略過 ${r.done} 筆`, undo: `還原 ${r.done} 筆`, post: '網站資料重做好了，看過再部署' }[act]);
+      if (act === 'run') setTimeout(loadCrawl, 1200); else { await loadCrawl(); if (crawlJob.value === j.id) await loadRev(); loadUpdates(); }
+    }
+    async function updCopy(id, cmd) {
+      if (!await copyText(cmd)) return say('沒辦法自動複製，請手動選取', true);
+      copied.value = id; setTimeout(() => { if (copied.value === id) copied.value = ''; }, 2000);
+    }
     const tabs = computed(() => {
       const t = [{ id: 'dash', label: '儀表板' }, { id: 'review', label: '文章審核', badge: isOwner.value && ov.value ? ov.value.review.waiting.length : 0 }, { id: 'cites', label: '文獻核對' }];
-      if (isOwner.value) t.push({ id: 'helper', label: '小幫手', badge: helperInfo.value ? helperInfo.value.incoming.length : 0 }, { id: 'build', label: '建置與發佈' });
+      if (isOwner.value) t.push({ id: 'helper', label: '小幫手', badge: helperInfo.value ? helperInfo.value.incoming.length : 0 }, { id: 'updates', label: '資料更新', badge: (upd.value ? upd.value.due : 0) + (crawlPending.value ? 1 : 0) }, { id: 'build', label: '建置與發佈' });
       return t;
     });
     // 網址 #review/<slug> 直接打開某篇，可以把連結傳給小幫手
@@ -1907,6 +2088,7 @@ createApp({
       if (t === 'build') { loadGit(); loadDeploy(); }
       if (t === 'dash') loadActivity();
       if (t === 'helper') loadHelper();
+      if (t === 'updates') { loadUpdates(); loadCrawl(); }
     }
     function step(d) { const L = navList.value; if (!L.length) return; if (!cur.value) return open(L[0].slug); const i = L.findIndex(a => a.slug === cur.value.slug); const n = L[i + d]; if (n) open(n.slug); }
 
@@ -2990,9 +3172,9 @@ createApp({
         else if (!store.get('wb_guide')) showGuide.value = true;
         if (!hashTab) tab.value = 'review';
       }
-      if (['build', 'helper'].includes(tab.value) && !isOwner.value) tab.value = 'review';
+      if (['build', 'helper', 'updates'].includes(tab.value) && !isOwner.value) tab.value = 'review';
       if (phone.value) tab.value = 'review';
-      if (isOwner.value) loadHelper();
+      if (isOwner.value) { loadHelper(); loadUpdates(); loadCrawl(); }
       fq.value = isHelper.value ? 'focus' : (isOwner.value && ov.value.review.waiting.length ? 'passed' : 'mine');
       // 網址沒指定分頁時，回到上次停的位置（負責人、小幫手都一樣）
       await loadArts();
@@ -3045,6 +3227,8 @@ createApp({
       loadCites, loadGit, loadDeploy, refreshAll, open, openReview, openQueue, go, setView, saveEdit, claim, release, setCheck, setStage, approve, ownerReject, archive,
       startComment, closeDraft, addComment, sendReply, resolve, delComment, applySugg, focusQuote, onIframeLoad, citeSet, citeSave, citeDirty, verify, goCite, togglePriority, dragSlug, dragStart, nudgePriority, starToggle, coreToggle, rate, sortByRating, suggestAdopted, acceptSuggest,
       runBuild, runLint, commit, push, runDeploy, saveName, closeGuide, count,
+      updTab, crawl, crawlJob, rev, revType, revSel, revTypes, revRows, REV_LABEL, CRAWL_IDS, crawlPending, loadCrawl, crawlOpen, crawlDo,
+      upd, updKind, UPD_KINDS, updGroups, updWhen, updDo, updCopy, webUrl,
       askQuit, byeOwner, sessionLabel, saveAndQuit, quitOwner,
       takeCite, isHelper, hp, lan, lanBusy, openLan, lanToggle, share, openShare, copyShare, restartHelper, welcome, sent, askEnd, ending, bye, restoreAsk, helperInfo, packSel, packFull, packComments, packMsg, importRes, dropOver, conflict, choices,
       askRestore, doRestore, fmtDate, loadHelper, packOrder, pickPack, packIs, makePack, CITE_FILTERS, citeF, shownCites, absOpen, toggleAbs, citeEd, ceOpen, ceClose, ceSave, isIncoming, pickResult, dropResult, openConflict, resolveConflict, discardConflict, markDiff,
